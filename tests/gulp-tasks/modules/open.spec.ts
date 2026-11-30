@@ -42,13 +42,59 @@ describe(`open`, () => {
     onPlatform("win32");
     const { open, system } = load();
     // Act
-    await open("http://localhost:8025/?a=1&b=2|c<d>e^f(g)");
+    await open("http://localhost:8025/?a=1&b=2|c^d(e)");
     // Assert
     expect(system)
       .toHaveBeenCalledOnceWith(
         "cmd.exe",
-        [ "/c", "start", "", "http://localhost:8025/?a=1^&b=2^|c^<d^>e^^f^(g^)" ]
+        [ "/c", "start", "", "http://localhost:8025/?a=1^&b=2^|c^^d^(e^)" ]
       );
+  });
+
+  describe(`the url`, () => {
+    it.each([ "win32", "linux", "darwin" ] as NodeJS.Platform[])(
+      `should be percent-encoded where it needs to be (spaces, quotes, angle brackets), on %s`,
+      async (platform) => {
+        // Arrange
+        onPlatform(platform);
+        const { open, system } = load();
+        // Act
+        await open("http://localhost:8025/a b\"c?d=<e>");
+        // Assert
+        const opened = system.mock.calls[0][1].slice(-1)[0] as string;
+        expect(opened.replace(/\^/g, ""))
+          .toEqual("http://localhost:8025/a%20b%22c?d=%3Ce%3E");
+      }
+    );
+
+    it.each([ "win32", "linux" ] as NodeJS.Platform[])(
+      `should be refused, before anything is run, when it isn't a url, on %s`,
+      async (platform) => {
+        // Arrange
+        onPlatform(platform);
+        const { open, system } = load();
+        // Act
+        // Assert
+        await expect(open("not a url & calc"))
+          .rejects.toThrow(/Invalid URL/);
+        expect(system)
+          .not.toHaveBeenCalled();
+      }
+    );
+
+    it(`should not leave a % where cmd would take it for the start of %VARIABLE%`, async () => {
+      // Arrange
+      onPlatform("win32");
+      const { open, system } = load();
+      // Act
+      await open("http://localhost:8025/?x=%PATH%&y=%20ok");
+      // Assert
+      expect(system)
+        .toHaveBeenCalledOnceWith(
+          "cmd.exe",
+          [ "/c", "start", "", "http://localhost:8025/?x=%25PATH%25^&y=%20ok" ]
+        );
+    });
   });
 
   it.each([
