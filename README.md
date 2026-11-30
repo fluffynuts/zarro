@@ -93,7 +93,9 @@ doesn't want to move yet. What changes:
       supports, including for .NET Framework targets, and then drop `DOTNET_CORE=0`;
     - until then, set `DOTNET_CORE=0` (eg in `.zarro-defaults`) and install what that toolchain needs, which
       zarro no longer installs: `npm install --save-dev gulp-msbuild@^0.11.3 uuid`
-      (gulp-msbuild 1.x can't be loaded: its `main` points at a file the package doesn't ship);
+      (not gulp-msbuild 1.x: it depends on the npm `node` package, which installs a node binary into
+      `.bin` and shadows yours, and 1.0.3 in particular can't be loaded at all, because its `main` points at
+      a file the package doesn't ship);
     - you will see a deprecation warning, and the toolchain, with `nuget.exe` and the NUnit runners, will be
       removed in a future major version;
     - msbuild must be a modern one (Visual Studio or its Build Tools) to compile C# 6 and later. If none is

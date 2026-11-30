@@ -56,7 +56,7 @@ describe(`package.json invariants`, () => {
         const dropped = {
             "request": "deprecated and vulnerable: @cypress/request replaced it",
             "decompress": "vulnerable: replaced by extract-archive (tar + adm-zip)",
-            "del": "ESM-only from 6, and its require() is not a function: replaced by delete-paths",
+            "del": "ESM-only from 7, and its require() is not a function: replaced by delete-paths",
             "gulp-dotnet-cli": "the npm package; zarro has its own gulp-dotnet-cli module",
             "gulp-msbuild": "an optional peer: only the deprecated msbuild toolchain needs it",
             "uuid": "an optional peer, needed only because gulp-msbuild requires it without declaring it"
