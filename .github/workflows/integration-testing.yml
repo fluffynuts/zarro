@@ -7,6 +7,9 @@ on:
   workflow_call:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   consumer:
     name: ${{ matrix.consumer }}
@@ -16,6 +19,8 @@ jobs:
       matrix:
         consumer: [ NExpect, quackers, PeanutButter ]
     runs-on: ubuntu-latest
+    # recent runs: NExpect 2.5 minutes, quackers 1.7, PeanutButter 1.9 (one successful run each): twice the longest
+    timeout-minutes: 5
     steps:
     - uses: actions/checkout@v4
       with:

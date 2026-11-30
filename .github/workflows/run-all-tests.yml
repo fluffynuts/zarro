@@ -5,8 +5,13 @@ on:
   workflow_call:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   main:
+    # recent runs took up to 3.5 minutes: twice that
+    timeout-minutes: 7
     # not ubuntu-latest: 26.04 has no ca-certificates-mono / cert-sync, so mono
     # cannot validate any https certificate and nuget.exe fails every request
     runs-on: ubuntu-24.04
@@ -70,6 +75,8 @@ jobs:
         npm test -- --bail=0
 
   floor:
+    # took 0.5 minutes at most; 5 is the floor, below which runner and network variance bites
+    timeout-minutes: 5
     # zarro claims a minimum Node ("engines" in package.json), so check it: install, build and start
     # up on exactly that version. The unit tests are not run here: some need a newer Node than the floor
     # (see http-client.spec), and the main job runs them on the latest 22.

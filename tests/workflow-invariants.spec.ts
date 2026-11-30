@@ -17,6 +17,86 @@ describe(`workflow invariants`, () => {
       .toBeGreaterThan(0);
   });
 
+  // job blocks: the text of each job under `jobs:`, by name (two-space-indented keys)
+  function jobsOf(text: string): { name: string, block: string }[] {
+    const
+      jobsSection = /^jobs:\s*\n([\s\S]*)$/m.exec(text)![1],
+      starts = Array.from(jobsSection.matchAll(/^  ([A-Za-z0-9_-]+):\s*$/gm));
+    return starts.map((m, i) => ({
+      name: m[1],
+      block: jobsSection.slice(m.index!, i + 1 < starts.length ? starts[i + 1].index! : undefined)
+    }));
+  }
+
+  describe(`jobs`, () => {
+    const
+      withJobs = workflows.map(w => ({ file: w.file, jobs: jobsOf(w.text) })),
+      // a job which calls a reusable workflow can't have its own timeout: the called workflow's jobs do
+      running = withJobs.flatMap(w => w.jobs
+        .filter(j => /^\s+runs-on:/m.test(j.block))
+        .map(j => ({ file: w.file, ...j })));
+
+    it(`should find jobs which run on a runner`, () => {
+      // Arrange
+      // Act
+      // Assert
+      expect(running.length)
+        .toBeGreaterThan(5);
+    });
+
+    it(`should each have a timeout, so a hang can't hold up (or hold back) a release for GitHub's six hours`, () => {
+      // Arrange
+      // Act
+      const without = running
+        .filter(j => !/^\s+timeout-minutes:\s*\d+\s*$/m.test(j.block))
+        .map(j => `${ j.file }: ${ j.name }`);
+      // Assert
+      expect(without)
+        .toEqual([]);
+    });
+
+    it(`should have timeouts of an hour or less`, () => {
+      // Arrange
+      // Act
+      const long = running
+        .map(j => ({ job: `${ j.file }: ${ j.name }`, minutes: parseInt(/timeout-minutes:\s*(\d+)/.exec(j.block)?.[1] || "0", 10) }))
+        .filter(j => j.minutes > 60);
+      // Assert
+      expect(long)
+        .toEqual([]);
+    });
+  });
+
+  describe(`permissions`, () => {
+    it.each(workflows.map(w => [ w.file, w.text ]))(
+      `should be declared for the whole workflow, as read-only unless it needs more, in %s`,
+      (file: string, text: string) => {
+        // Arrange
+        // Act
+        const declared = /^permissions:\s*\n((?:[ \t]+.*\n)+)/m.exec(text);
+        // Assert
+        expect(declared)
+          .not.toBeNull();
+        expect(declared![1])
+          .toMatch(/contents:\s*(read|write)/);
+      }
+    );
+
+    it.each(workflows.filter(w => w.file !== "release.yml").map(w => [ w.file, w.text ]))(
+      `should be read-only in %s: it only reads the repository`,
+      (file: string, text: string) => {
+        // Arrange
+        // Act
+        const declared = /^permissions:\s*\n((?:[ \t]+.*\n)+)/m.exec(text);
+        // Assert
+        expect(declared![1])
+          .toMatch(/contents:\s*read/);
+        expect(declared![1])
+          .not.toMatch(/write/);
+      }
+    );
+  });
+
   describe(`apt`, () => {
     const
       usesApt = /\bapt(-get)?\s+(update|install)\b/,

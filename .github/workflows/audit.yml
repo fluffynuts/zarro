@@ -11,9 +11,14 @@ on:
       - package.json
       - package-lock.json
 
+permissions:
+  contents: read
+
 jobs:
   audit:
     runs-on: ubuntu-24.04
+    # took 0.2 minutes at most in recent runs; 5 is the floor, below which runner and network variance bites
+    timeout-minutes: 5
     steps:
     - uses: actions/checkout@v4
 

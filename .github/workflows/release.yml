@@ -42,6 +42,8 @@ jobs:
 
   changes:
     runs-on: ubuntu-latest
+    # took 0.2 minutes at most; 5 is the floor, below which runner and network variance bites
+    timeout-minutes: 5
     outputs:
       ship: ${{ steps.check.outputs.ship }}
     steps:
@@ -102,6 +104,8 @@ jobs:
         )
       )
     runs-on: ubuntu-latest
+    # took 0.6 minutes at most (it queues on the concurrency group below, which a timeout does not count)
+    timeout-minutes: 5
     # two publishes must never race for the same version
     concurrency:
       group: npm-publish
