@@ -56,12 +56,7 @@ gulp 3 tasks to run under gulp 4.
 
 ## Getting started
 
-Zarro 2 needs Node 22.12 or newer (it relies on `require()` being able to load ES modules).
-On an older Node, stay on `zarro@^1`.
-
-Zarro 2 also builds with `dotnet` by default (`DOTNET_CORE` now defaults on). If you build with
-msbuild, set `DOTNET_CORE=0` (eg in `.zarro-defaults`) and install `gulp-msbuild` and `uuid`
-yourself, or stay on `zarro@^1`.
+Zarro 2 needs Node 22.12 or newer. Coming from zarro 1? See [Upgrading from 1.x](#upgrading-from-1x).
 
 1. `npm init -y` (if you don't already have a `package.json`
 2. `npm install --save-dev zarro`
@@ -81,6 +76,35 @@ are already built (required for .NET Framework / NUnit runner, and optimised for
 Add new custom tasks by invoking `zarro --create-task` to guide you through
 the process. This will create a skeleton task file for you under `local-tasks`
 with some of the boiler-plating already done.
+
+## Upgrading from 1.x
+
+Zarro 2 is a major release, so `zarro@^1` carries on working, and resolving, for anyone who can't or
+doesn't want to move yet. What changes:
+
+1. **Node 22.12 or newer.** Zarro relies on `require()` being able to load ES modules, which works
+   without a flag from 22.12. On an older Node, stay on `zarro@^1`.
+2. **`dotnet` is the default toolchain.** `DOTNET_CORE` now defaults on, so build, clean, pack, restore,
+   test and tool installation all use the `dotnet` cli. If you already set `DOTNET_CORE=1`, nothing changes
+   and you can remove it.
+3. **The msbuild toolchain is deprecated and opt-in.** If your projects can't be built with `dotnet build`
+   (classic, non-SDK-style projects, such as old .NET Framework projects with `packages.config`):
+    - the way forward is to convert them to SDK-style (`<Project Sdk="Microsoft.NET.Sdk">`), which `dotnet`
+      supports, including for .NET Framework targets, and then drop `DOTNET_CORE=0`;
+    - until then, set `DOTNET_CORE=0` (eg in `.zarro-defaults`) and install what that toolchain needs, which
+      zarro no longer installs: `npm install --save-dev gulp-msbuild@^0.11.3 uuid`
+      (gulp-msbuild 1.x can't be loaded: its `main` points at a file the package doesn't ship);
+    - you will see a deprecation warning, and the toolchain, with `nuget.exe` and the NUnit runners, will be
+      removed in a future major version;
+    - msbuild must be a modern one (Visual Studio or its Build Tools) to compile C# 6 and later. If none is
+      found, gulp-msbuild falls back on the old compiler which comes with Windows and fails on, eg,
+      string interpolation.
+4. **Smaller changes** you might notice:
+    - `LOG_LEVEL=ERROR` now works (it used to fall back to `INFO`);
+    - when a build, restore or clean fails after retries (`BUILD_RETRIES`), zarro now says how many attempts
+      it made, and the failure summary no longer suggests setting `BUILD_RETRIES` after you already did;
+    - `start-dev-smtp-server` opens its web interface on Windows;
+    - errors are printed in bright red.
 
 ## What's in the box
 
