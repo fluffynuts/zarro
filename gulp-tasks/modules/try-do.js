@@ -11,7 +11,9 @@
             totalAttempts = 1;
         }
         let retryCount = 0;
+        let attempts = 0;
         while (totalAttempts-- > 0) {
+            attempts++;
             try {
                 const result = await logic();
                 return result;
@@ -33,7 +35,7 @@
                             await onFinalFailure(e);
                         }
                         else {
-                            console.log(chalk.magentaBright(`Failed after ${totalAttempts} attempts`));
+                            console.log(chalk.magentaBright(`Failed after ${attempts} attempt${attempts === 1 ? "" : "s"}`));
                             if (typeof retries === "string") {
                                 if (process.env[retries] === undefined) {
                                     console.info(chalk.yellow(`If the error looks transient, try setting the '${retries}' environment variable.`));

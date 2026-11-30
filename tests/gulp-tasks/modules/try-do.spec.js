@@ -1,0 +1,164 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+require("expect-even-more-jest");
+describe(`try-do`, () => {
+    const sut = requireModule("try-do");
+    const retriesVar = "BUILD_RETRIES";
+    let savedRetries;
+    beforeEach(() => {
+        savedRetries = process.env[retriesVar];
+        delete process.env[retriesVar];
+    });
+    afterEach(() => {
+        jest.restoreAllMocks();
+        if (savedRetries === undefined) {
+            delete process.env[retriesVar];
+        }
+        else {
+            process.env[retriesVar] = savedRetries;
+        }
+    });
+    function captureOutput() {
+        const output = [];
+        const capture = (...args) => {
+            output.push(args.join(" "));
+        };
+        jest.spyOn(console, "log").mockImplementation(capture);
+        jest.spyOn(console, "info").mockImplementation(capture);
+        return output;
+    }
+    function failing(times, result = "done") {
+        let calls = 0;
+        const errors = [];
+        const logic = jest.fn(async () => {
+            calls++;
+            if (calls <= times) {
+                const error = new Error(`failure ${calls}`);
+                errors.push(error);
+                throw error;
+            }
+            return result;
+        });
+        return { logic, errors };
+    }
+    it(`should resolve with the result of the logic, running it once, when it succeeds first time`, async () => {
+        // Arrange
+        const { logic } = failing(0, "all good");
+        const output = captureOutput();
+        // Act
+        const result = await sut(logic, 3, jest.fn(), jest.fn());
+        // Assert
+        expect(result)
+            .toEqual("all good");
+        expect(logic)
+            .toHaveBeenCalledTimes(1);
+        expect(output)
+            .toEqual([]);
+    });
+    it(`should try again after each failure, up to the number of retries, and resolve when one attempt works`, async () => {
+        // Arrange
+        const { logic, errors } = failing(2, "third time lucky"), onTransient = jest.fn(), output = captureOutput();
+        // Act
+        const result = await sut(logic, 2, onTransient, jest.fn());
+        // Assert
+        expect(result)
+            .toEqual("third time lucky");
+        expect(logic)
+            .toHaveBeenCalledTimes(3);
+        expect(onTransient.mock.calls.map(c => c[0]))
+            .toEqual(errors);
+        expect(output)
+            .toEqual(["Retrying (1 / 2)", "Retrying (2 / 2)"]);
+    });
+    it(`should reject with the last error once the retries are used up: retries + 1 attempts`, async () => {
+        // Arrange
+        const { logic, errors } = failing(10), onTransient = jest.fn();
+        captureOutput();
+        // Act
+        const rejection = await sut(logic, 2, onTransient, jest.fn()).catch((e) => e);
+        // Assert
+        expect(logic)
+            .toHaveBeenCalledTimes(3);
+        expect(rejection)
+            .toBe(errors[2]);
+        expect(onTransient)
+            .toHaveBeenCalledTimes(2);
+    });
+    describe(`with no retries`, () => {
+        it(`should attempt once, hand the error to onFinalFailure, and reject with it`, async () => {
+            // Arrange
+            const { logic, errors } = failing(10), onTransient = jest.fn(), onFinal = jest.fn();
+            captureOutput();
+            // Act
+            const rejection = await sut(logic, 0, onTransient, onFinal).catch((e) => e);
+            // Assert
+            expect(logic)
+                .toHaveBeenCalledTimes(1);
+            expect(onTransient)
+                .not.toHaveBeenCalled();
+            expect(onFinal)
+                .toHaveBeenCalledOnceWith(errors[0]);
+            expect(rejection)
+                .toBe(errors[0]);
+        });
+        it(`should report the number of attempts made, in the singular: 'Failed after 1 attempt'`, async () => {
+            // Arrange
+            const { logic } = failing(10), output = captureOutput();
+            // Act
+            await sut(logic, 0, jest.fn(), undefined).catch(() => {
+            });
+            // Assert
+            expect(logic)
+                .toHaveBeenCalledTimes(1);
+            expect(output[0])
+                .toEqual("Failed after 1 attempt");
+        });
+        it(`should still make one attempt when asked for a negative number of retries`, async () => {
+            // Arrange
+            const { logic } = failing(10), output = captureOutput();
+            // Act
+            await sut(logic, -5, jest.fn(), undefined).catch(() => {
+            });
+            // Assert
+            expect(logic)
+                .toHaveBeenCalledTimes(1);
+            expect(output[0])
+                .toEqual("Failed after 1 attempt");
+        });
+    });
+    describe(`when the retries are the name of an environment variable`, () => {
+        it(`should read the number of retries from it`, async () => {
+            // Arrange
+            process.env[retriesVar] = "2";
+            const { logic } = failing(10);
+            captureOutput();
+            // Act
+            await sut(logic, retriesVar, jest.fn(), jest.fn()).catch(() => {
+            });
+            // Assert
+            expect(logic)
+                .toHaveBeenCalledTimes(3);
+        });
+        it(`should suggest setting the variable when it isn't set`, async () => {
+            // Arrange
+            const output = captureOutput();
+            // Act
+            await sut(failing(10).logic, retriesVar, jest.fn(), undefined).catch(() => {
+            });
+            // Assert
+            expect(output.join("\n"))
+                .toContain(`try setting the '${retriesVar}' environment variable.`);
+        });
+        it(`should suggest a larger value, naming the current one, when it is set`, async () => {
+            // Arrange
+            process.env[retriesVar] = "0";
+            const output = captureOutput();
+            // Act
+            await sut(failing(10).logic, retriesVar, jest.fn(), undefined).catch(() => {
+            });
+            // Assert
+            expect(output.join("\n"))
+                .toContain(`to a larger value (currently: 0)`);
+        });
+    });
+});
