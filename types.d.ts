@@ -1065,6 +1065,7 @@ declare global {
   type GitPush = (dryRun?: boolean | GitPushOptions, quiet?: boolean, where?: string) => Promise<void>;
   type GitPushTags = (dryRun?: boolean | GitPushOptions, comment?: string, where?: string) => Promise<void>;
   type QuoteIfRequired = (str?: string) => string;
+  type DeletePaths = (paths: string | string[]) => Promise<void>;
 
   type StdioOptions = "pipe" | "ignore" | "inherit" |
     Array<("pipe" | "ipc" | "ignore" | "inherit" | any | number | null | undefined)>;

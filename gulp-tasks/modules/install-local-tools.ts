@@ -11,7 +11,7 @@
       { mkdir } = require("yafs"),
       ZarroError = requireModule<ZarroError>("zarro-error"),
       env = requireModule<Env>("env"),
-      del = require("del"),
+      deletePaths = requireModule<DeletePaths>("delete-paths"),
       vars = {
         SKIP_NUGET_UPDATES: "SKIP_NUGET_UPDATES",
         NUGET_SOURCES: "NUGET_SOURCES"
@@ -29,7 +29,7 @@
           debug(` - ${ d }`);
         });
       }
-      return del(dirs);
+      return deletePaths(dirs);
     }
 
     function generateNugetSourcesOptions(toolSpecifiedSource?: string) {
