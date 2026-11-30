@@ -29,6 +29,8 @@ jobs:
 
     - name: ⬆️ Fetch latest software lists
       run: |
+        # a mirror's transient failure (eg a 503 from security.ubuntu.com) should retry the download, not fail the run
+        echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
         sudo apt update -q
 
     - name: 🟥 Setup Redis for test locks
