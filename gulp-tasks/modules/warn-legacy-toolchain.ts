@@ -10,9 +10,9 @@
     warned = true;
     log.warn(
       "The msbuild toolchain (DOTNET_CORE=0) is deprecated and will be removed in a future major " +
-      "version of zarro: zarro now builds with the dotnet cli by default (DOTNET_CORE=1). " +
-      "To keep using msbuild, set DOTNET_CORE=0 and install gulp-msbuild yourself: " +
-      "npm install --save-dev gulp-msbuild@^0.11.3 uuid"
+      "version of zarro. The way forward is to convert your projects to SDK-style " +
+      "(<Project Sdk=\"Microsoft.NET.Sdk\">), which `dotnet build` supports, including for .NET " +
+      "Framework targets, and then drop DOTNET_CORE=0."
     );
   };
 })();

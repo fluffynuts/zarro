@@ -18,7 +18,7 @@ describe(`warn-legacy-toolchain`, () => {
     jest.restoreAllMocks();
   });
 
-  it(`should warn that the msbuild toolchain is deprecated, and how to opt in or move on`, () => {
+  it(`should warn that the msbuild toolchain is deprecated`, () => {
     // Arrange
     const { sut, warn } = load();
     // Act
@@ -30,9 +30,35 @@ describe(`warn-legacy-toolchain`, () => {
     expect(message)
       .toMatch(/deprecated/i);
     expect(message)
-      .toContain("DOTNET_CORE");
+      .toContain("DOTNET_CORE=0");
+  });
+
+  it(`should point to SDK-style projects, which dotnet builds, as the way forward`, () => {
+    // Arrange
+    const { sut, warn } = load();
+    // Act
+    sut();
+    // Assert
+    const message = `${ warn.mock.calls[0].join(" ") }`;
     expect(message)
-      .toContain("gulp-msbuild");
+      .toContain("SDK-style");
+    expect(message)
+      .toContain("Microsoft.NET.Sdk");
+    expect(message)
+      .toMatch(/\.NET Framework/);
+  });
+
+  it(`should leave installation advice to the missing-module error (one place to keep right)`, () => {
+    // Arrange
+    const { sut, warn } = load();
+    // Act
+    sut();
+    // Assert
+    const message = `${ warn.mock.calls[0].join(" ") }`;
+    expect(message)
+      .not.toMatch(/npm install/);
+    expect(message)
+      .not.toContain("uuid");
   });
 
   it(`should warn only once per process, however often it is asked to`, () => {
