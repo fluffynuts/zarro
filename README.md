@@ -53,6 +53,9 @@ gulp 3 tasks to run under gulp 4.
 
 ## Getting started
 
+Zarro 2 needs Node 22.12 or newer (it relies on `require()` being able to load ES modules).
+On an older Node, stay on `zarro@^1`.
+
 1. `npm init -y` (if you don't already have a `package.json`
 2. `npm install --save-dev zarro`
 3. start adding scripts! for example:

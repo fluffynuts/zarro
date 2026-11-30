@@ -78,3 +78,12 @@ a release, cancel before the `Publish to npm` step.
 
 The old route still works: `npm run release-beta` (patch, `beta` tag) and `npm run release`
 (minor, `latest`). It needs `npm login` and your 2FA code.
+
+## Major releases
+
+A major version is a deliberate act, because the release script only ever raises the minor
+(stable) or the patch (beta). To start a new major, set `version` in `package.json` to
+`<major>.0.0` in the pull request. The highest version on npm or in `package.json` is the base, so:
+the first beta is `<major>.0.1`, and the first stable release after it is `<major>.1.0` (there
+is no stable `<major>.0.x`). Consumers on the previous major are not moved: `latest` moves to the
+new major, but `^<previous major>` ranges keep resolving to the previous one.

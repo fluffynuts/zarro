@@ -114,6 +114,27 @@ describe(`next-release-version`, () => {
           .toEqual("1.231.0");
       });
 
+      it(`should start a new major from package.json: first beta x.0.1, then stable x.1.0 (RELEASING.md)`, () => {
+        // Arrange
+        const previousMajor = [ "1.220.0", "1.221.0" ];
+        // Act
+        const firstBeta = computeNextVersion({
+          kind: "beta",
+          packageVersion: "2.0.0",
+          publishedVersions: previousMajor
+        });
+        const firstStable = computeNextVersion({
+          kind: "stable",
+          packageVersion: "2.0.0",
+          publishedVersions: [ ...previousMajor, firstBeta ]
+        });
+        // Assert
+        expect(firstBeta)
+          .toEqual("2.0.1");
+        expect(firstStable)
+          .toEqual("2.1.0");
+      });
+
       it(`should work when nothing is published yet`, () => {
         // Arrange
         // Act
