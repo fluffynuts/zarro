@@ -20,6 +20,9 @@
                 throw new Error(`Cannot delete files/directories outside the current working directory: ${target}`);
             }
         }
-        await Promise.all(targets.map(target => fs.promises.rm(target, { recursive: true, force: true })));
+        await Promise.all(
+        // the retries give what del (through rimraf) did: a file which something is briefly holding (on Windows,
+        // an antivirus scan or an indexer) is tried again for a moment, not failed on straight away
+        targets.map(target => fs.promises.rm(target, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 })));
     };
 })();

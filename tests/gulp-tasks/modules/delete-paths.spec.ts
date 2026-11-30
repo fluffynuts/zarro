@@ -104,4 +104,24 @@ describe(`delete-paths`, () => {
     expect(fs.existsSync(sandbox.fullPathFor("fine")))
       .toBeTrue();
   });
+
+  // A busy file can't be provoked reliably here, so this pins the option which gives the behaviour: del (via
+  // rimraf 3) retried EBUSY, ENOTEMPTY and EPERM three times, which is what absorbs a file Windows is briefly holding
+  // (an antivirus scan, an indexer), and fs.rm does not retry unless it is told to.
+  it(`should retry removals which fail because something is briefly holding a file, as del did`, async () => {
+    // Arrange
+    const
+      fs = require("fs"),
+      rm = jest.spyOn(fs.promises, "rm"),
+      sandbox = await createSandboxAsCwd();
+    await sandbox.mkdir("packages");
+    // Act
+    await sut(sandbox.fullPathFor("packages"));
+    // Assert
+    expect(rm)
+      .toHaveBeenCalledOnceWith(
+        sandbox.fullPathFor("packages"),
+        { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }
+      );
+  });
 });
