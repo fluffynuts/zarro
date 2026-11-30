@@ -2,7 +2,7 @@
 (function () {
     module.exports = {
         PluginError: require("plugin-error"),
-        log: require("fancy-log"),
+        log: require("./timestamped-log"),
         colors: require("ansi-colors")
     };
 })();

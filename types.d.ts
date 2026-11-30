@@ -33,7 +33,7 @@ declare global {
 
   function requireModule<T>(module: string): T;
 
-// copied out of @types/fancy-log because imports are being stupid
+// the shape of gulp-util's log (once fancy-log's, now timestamped-log's): declared here because imports are being stupid
   interface Logger {
     (...args: any[]): Logger;
 

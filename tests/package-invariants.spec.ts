@@ -38,7 +38,8 @@ describe(`package.json invariants`, () => {
       "del": "ESM-only from 7, and its require() is not a function: replaced by delete-paths",
       "gulp-dotnet-cli": "the npm package; zarro has its own gulp-dotnet-cli module",
       "gulp-msbuild": "an optional peer: only the deprecated msbuild toolchain needs it",
-      "uuid": "an optional peer, needed only because gulp-msbuild requires it without declaring it"
+      "uuid": "an optional peer, needed only because gulp-msbuild requires it without declaring it",
+      "fancy-log": "zarro prints its own timestamps now (timestamped-log), which was all it was for"
     } as Record<string, string>;
 
     Object.keys(dropped).forEach(name => {
