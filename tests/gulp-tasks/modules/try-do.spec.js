@@ -84,6 +84,67 @@ describe(`try-do`, () => {
         expect(onTransient)
             .toHaveBeenCalledTimes(2);
     });
+    describe(`when the retries are used up`, () => {
+        it.each([
+            [1, 2],
+            [2, 3],
+            [5, 6]
+        ])(`should say it gave up after retries + 1 attempts: %i retries, %i attempts`, async (retries, attempts) => {
+            // Arrange
+            const { logic } = failing(100), output = captureOutput();
+            // Act
+            await sut(logic, retries, jest.fn(), jest.fn()).catch(() => {
+            });
+            // Assert
+            expect(logic)
+                .toHaveBeenCalledTimes(attempts);
+            expect(output[output.length - 1])
+                .toEqual(`Gave up after ${attempts} attempts`);
+        });
+        it(`should say so after the last retry, and only once`, async () => {
+            // Arrange
+            const output = captureOutput();
+            // Act
+            await sut(failing(100).logic, 2, jest.fn(), jest.fn()).catch(() => {
+            });
+            // Assert
+            expect(output)
+                .toEqual(["Retrying (1 / 2)", "Retrying (2 / 2)", "Gave up after 3 attempts"]);
+        });
+        it(`should say so whether or not there is an onFinalFailure`, async () => {
+            // Arrange
+            const output = captureOutput();
+            // Act
+            await sut(failing(100).logic, 1, jest.fn(), undefined).catch(() => {
+            });
+            // Assert
+            expect(output[output.length - 1])
+                .toEqual("Gave up after 2 attempts");
+        });
+        it(`should not say it gave up when a retry works`, async () => {
+            // Arrange
+            const output = captureOutput();
+            // Act
+            await sut(failing(1).logic, 3, jest.fn(), jest.fn());
+            // Assert
+            expect(output.join("\n"))
+                .not.toContain("Gave up");
+        });
+    });
+    it(`should report each failure which is going to be retried when there is no onTransientError`, async () => {
+        // Arrange
+        const output = captureOutput();
+        // Act
+        await sut(failing(100).logic, 2, undefined, jest.fn()).catch(() => {
+        });
+        // Assert
+        expect(output)
+            .toEqual([
+            "Error: failure 1", "Retrying (1 / 2)",
+            "Error: failure 2", "Retrying (2 / 2)",
+            "Gave up after 3 attempts"
+        ]);
+    });
     describe(`with no retries`, () => {
         it(`should attempt once, hand the error to onFinalFailure, and reject with it`, async () => {
             // Arrange
@@ -138,6 +199,17 @@ describe(`try-do`, () => {
             // Assert
             expect(logic)
                 .toHaveBeenCalledTimes(3);
+        });
+        it(`should say it gave up after 1 + the number of retries from it`, async () => {
+            // Arrange
+            process.env[retriesVar] = "4";
+            const output = captureOutput();
+            // Act
+            await sut(failing(100).logic, retriesVar, jest.fn(), jest.fn()).catch(() => {
+            });
+            // Assert
+            expect(output[output.length - 1])
+                .toEqual("Gave up after 5 attempts");
         });
         it(`should suggest setting the variable when it isn't set`, async () => {
             // Arrange

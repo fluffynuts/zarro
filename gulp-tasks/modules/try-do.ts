@@ -36,7 +36,9 @@
           }
           console.log(chalk.green(`Retrying (${ ++retryCount } / ${ requestedRetries })`));
         } else {
-          if (requestedRetries < 1) {
+          if (requestedRetries > 0) {
+            console.log(chalk.magentaBright(`Gave up after ${ attempts } attempt${ attempts === 1 ? "" : "s" }`));
+          } else {
             if (onFinalFailure) {
               await onFinalFailure(e)
             } else {
