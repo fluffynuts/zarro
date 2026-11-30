@@ -16,10 +16,13 @@ for dotnet core - yet)_
 
 ## Why not just use `msbuild`?
 
-Zarro wraps msbuild, using `gulp` orchestration under the hood. It does, however,
-take away the pain of:
-- knowing _where_ msbuild lives (since it consumes [gulp-msbuild](https://www.npmjs.com/package/gulp-msbuild)
-- being able to use a specific version of msbuild (again, thanks to `gulp-msbuild`)
+Zarro builds with the `dotnet` cli by default, using `gulp` orchestration under the hood. It does,
+however, take away the pain of:
+- (deprecated) knowing _where_ msbuild lives and being able to use a specific version of it, for projects
+  which can't build with `dotnet` (eg non-SDK-style projects): set `DOTNET_CORE=0` and install
+  [gulp-msbuild](https://www.npmjs.com/package/gulp-msbuild) yourself
+  (`npm install --save-dev gulp-msbuild uuid`); zarro no longer installs it, and this
+  toolchain (with nuget.exe and the NUnit runners) will be removed in a future major version
 - running tests via `dotnet test` or via the NUnit CLI runner, as appropriate
 - running coverage reporting (.NET Framework) via OpenCover
 - downloading local variants of tooling required for the above so that your CI server
@@ -55,6 +58,10 @@ gulp 3 tasks to run under gulp 4.
 
 Zarro 2 needs Node 22.12 or newer (it relies on `require()` being able to load ES modules).
 On an older Node, stay on `zarro@^1`.
+
+Zarro 2 also builds with `dotnet` by default (`DOTNET_CORE` now defaults on). If you build with
+msbuild, set `DOTNET_CORE=0` (eg in `.zarro-defaults`) and install `gulp-msbuild` and `uuid`
+yourself, or stay on `zarro@^1`.
 
 1. `npm init -y` (if you don't already have a `package.json`
 2. `npm install --save-dev zarro`
@@ -160,7 +167,8 @@ example, [NExpect](https://github.com/fluffynuts/NExpect) does the following:
 ```
 
 in the above:
-- `DOTNET_CORE=1` instructs zarro to use `dotnet` instead of searching for `msbuild`
+- `DOTNET_CORE=1` instructs zarro to use `dotnet` instead of searching for `msbuild` (this is now the
+  default; `DOTNET_CORE=0` selects the deprecated msbuild toolchain)
 - `BUILD_EXCLUDE=...` instructs zarro to exclude everything under that folder, recursively
   (NExpect imports PeanutButter as a submodule to use some shared code without relying
    on another package dependency)
