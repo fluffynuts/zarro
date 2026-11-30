@@ -20,6 +20,7 @@ jobs:
       with:
         dotnet-version: |
           7.0.306
+          8.0.x
 
     - name: 🟢 Setup NodeJS
       uses: actions/setup-node@v4
@@ -65,3 +66,28 @@ jobs:
         npm i
         npm run build
         npm test -- --bail=0
+
+  floor:
+    # zarro claims a minimum Node ("engines" in package.json), so check it: install, build and start
+    # up on exactly that version. The unit tests are not run here: some need a newer Node than the floor
+    # (see http-client.spec), and the main job runs them on the latest 22.
+    # keep node-version equal to the floor: tests/package-invariants.spec.ts checks it.
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: 'recursive'
+
+    - name: 🟢 Setup NodeJS at the declared floor
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22.12.0'
+
+    - name: Install, build and start zarro on the floor
+      run: |
+        node --version
+        npm i
+        npm run build
+        node index.js --show-env > /dev/null
+        # ES-module-only dependencies must load through require() from the floor up
+        node -e 'require("@octokit/rest")'
