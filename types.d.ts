@@ -458,6 +458,7 @@ declare global {
     "DOTNET_TEST_PREFIXES" |
     "VERSION_INCREMENT_STRATEGY" |
     "BUILD_TOOLS_FOLDER" |
+    "TEST_ZARRO_PACKAGE" |
     "MSBUILD_PROPERTIES" |
     "DEV_SMTP_BIND_IP" |
     "DEV_SMTP_INTERFACE_BIND_IP" |
@@ -668,6 +669,7 @@ declare global {
     DOTNET_TEST_PREFIXES: StringEnvVar;
     VERSION_INCREMENT_STRATEGY: VersionIncrementStrategy;
     BUILD_TOOLS_FOLDER: StringEnvVar;
+    TEST_ZARRO_PACKAGE: StringEnvVar;
     MSBUILD_PROPERTIES: StringEnvVar;
     DEV_SMTP_BIND_IP: StringEnvVar;
     DEV_SMTP_INTERFACE_BIND_IP: StringEnvVar;

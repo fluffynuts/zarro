@@ -6,6 +6,11 @@
         const msbuildVerbosityOptions = "one of: q[uiet] / m[inimal] / n[ormal] / d[etailed] / diag[nostic]";
         debug("-- start env var registration --");
         env.register({
+            name: "TEST_ZARRO_PACKAGE",
+            help: "for the test-zarro task: the npm package spec (eg file:/path/to/zarro.tgz) to test, instead of the zarro version the project asks for",
+            default: ""
+        });
+        env.register({
             name: "BUILD_TOOLS_FOLDER",
             help: "Location for downloading locally-used build tools (eg nuget, nunit, opencover, report generator)",
             default: "build-tools"

@@ -5,7 +5,8 @@
       [`beta`]: "zarro@beta",
       [`latest`]: "zarro@latest"
     } as Dictionary<Optional<string>>,
-    readPackageJson = requireModule<ReadPackageJson>("read-package-json");
+    readPackageJson = requireModule<ReadPackageJson>("read-package-json"),
+    packageOverrideVariable = "TEST_ZARRO_PACKAGE";
 
   async function testZarro(opts: TestZarroOptions): Promise<void> {
     const
@@ -23,7 +24,8 @@
       ? tasks
       : [ tasks ];
 
-    const toInstall = packageLookup[opts.packageVersion];
+    // lets CI test a checkout (a tarball of it) with consumers which ask for "beta" in their own code
+    const toInstall = process.env[packageOverrideVariable] || packageLookup[opts.packageVersion];
     if (toInstall) {
       await system(
         "npm",
@@ -44,6 +46,8 @@
       }
     } catch (e) {
       log.error(`test run fails:\n${ e }`);
+      // a failing consumer must fail the run, or nothing would ever notice
+      throw e;
     } finally {
       if (opts.rollback) {
         await system("git", [ "reset", "--hard" ]);
