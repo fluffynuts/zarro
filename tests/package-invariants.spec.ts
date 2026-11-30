@@ -39,7 +39,8 @@ describe(`package.json invariants`, () => {
       "gulp-dotnet-cli": "the npm package; zarro has its own gulp-dotnet-cli module",
       "gulp-msbuild": "an optional peer: only the deprecated msbuild toolchain needs it",
       "uuid": "an optional peer, needed only because gulp-msbuild requires it without declaring it",
-      "fancy-log": "zarro prints its own timestamps now (timestamped-log), which was all it was for"
+      "fancy-log": "zarro prints its own timestamps now (timestamped-log), which was all it was for",
+      "heredoc-ts": "zarro has its own heredoc module (gulp-tasks/modules/heredoc)"
     } as Record<string, string>;
 
     Object.keys(dropped).forEach(name => {
