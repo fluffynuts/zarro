@@ -114,6 +114,19 @@ import { StyleFunction } from "ansi-colors";
       this._print(args, "magenta");
     }
 
+    // for the rare notice which must not be missed: bright red, with a blank line before, between
+    // (one paragraph per argument) and after. Shown whenever log.warn would be.
+    warnProminently(...paragraphs: string[]) {
+      if (this._threshold > WARNING || this.outputDisabled) {
+        return;
+      }
+      console.log("");
+      for (const paragraph of paragraphs) {
+        this._print([ paragraph ], "redBright");
+        console.log("");
+      }
+    }
+
     error(...args: any[]) {
       this._print(args, "red", "bold");
     }

@@ -8,7 +8,7 @@ describe(`warn-legacy-toolchain`, () => {
         // fresh module state each time: the warning is given once per process
         jest.isolateModules(() => {
             const log = requireModule("log");
-            warn = jest.spyOn(log, "warn").mockImplementation(() => {
+            warn = jest.spyOn(log, "warnProminently").mockImplementation(() => {
             });
             sut = requireModule("warn-legacy-toolchain");
         });

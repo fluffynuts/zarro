@@ -102,6 +102,11 @@ declare global {
     warn(...args: any[]): void;
 
     /**
+     * like warn, but set apart by blank lines and printed in bright red; one paragraph per argument
+     */
+    warnProminently(...paragraphs: string[]): void;
+
+    /**
      * @deprecated this is a link back to .warn(...)
      */
     warning(...args: any[]): void;

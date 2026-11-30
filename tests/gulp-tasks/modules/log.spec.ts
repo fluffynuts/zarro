@@ -120,4 +120,107 @@ describe(`log`, () => {
         });
       });
   });
+
+  describe(`warnProminently`, () => {
+    // ansi-colors has an "enabled" switch which its typings for the style functions do not show
+    const colors = requireModule<GulpUtil>("gulp-util").colors as unknown as { enabled: boolean };
+
+    beforeEach(() => {
+      log.enableOutput();
+      log.setThreshold(log.LogLevels.Info);
+      log.suppressTimestamps();
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      log.showTimestamps();
+      log.enableOutput();
+    });
+
+    function printed(): unknown[] {
+      return (console.log as jest.Mock).mock.calls.map(c => c[0]);
+    }
+
+    it(`should put a blank line before, between and after the paragraphs`, () => {
+      // Arrange
+      jest.spyOn(console, "log").mockImplementation(() => {
+      });
+      const
+        first = faker.word.words(5),
+        second = faker.word.words(5);
+      // Act
+      log.warnProminently(first, second);
+      // Assert
+      expect(printed())
+        .toEqual([
+          "",
+          expect.stringContaining(first),
+          "",
+          expect.stringContaining(second),
+          ""
+        ]);
+    });
+
+    it(`should print the paragraphs in bright red, not the magenta of log.warn`, () => {
+      // Arrange
+      jest.spyOn(console, "log").mockImplementation(() => {
+      });
+      const
+        wereEnabled = colors.enabled,
+        message = faker.word.words(5);
+      colors.enabled = true;
+      try {
+        // Act
+        log.warnProminently(message);
+        log.warn(message);
+        // Assert
+        const [ prominent, ordinary ] = printed().filter(p => p !== "") as string[];
+        expect(prominent)
+          .toContain("\u001b[91m");
+        expect(prominent)
+          .not.toContain("\u001b[35m");
+        expect(ordinary)
+          .toContain("\u001b[35m");
+      } finally {
+        colors.enabled = wereEnabled;
+      }
+    });
+
+    it(`should output when the threshold is at warnings, like log.warn`, () => {
+      // Arrange
+      jest.spyOn(console, "log").mockImplementation(() => {
+      });
+      log.setThreshold(log.LogLevels.Warning);
+      const message = faker.word.words(5);
+      // Act
+      log.warnProminently(message);
+      // Assert
+      expect(printed())
+        .toContainEqual(expect.stringContaining(message));
+    });
+
+    it(`should say nothing when the threshold is above warnings, like log.warn`, () => {
+      // Arrange
+      jest.spyOn(console, "log").mockImplementation(() => {
+      });
+      log.setThreshold(log.LogLevels.Error);
+      // Act
+      log.warnProminently(faker.word.words(5));
+      // Assert
+      expect(console.log)
+        .not.toHaveBeenCalled();
+    });
+
+    it(`should say nothing, not even the blank lines, when output is disabled`, () => {
+      // Arrange
+      jest.spyOn(console, "log").mockImplementation(() => {
+      });
+      log.disableOutput();
+      // Act
+      log.warnProminently(faker.word.words(5));
+      // Assert
+      expect(console.log)
+        .not.toHaveBeenCalled();
+    });
+  });
 });
