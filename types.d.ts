@@ -1073,6 +1073,11 @@ declare global {
   type GitPushTags = (dryRun?: boolean | GitPushOptions, comment?: string, where?: string) => Promise<void>;
   type QuoteIfRequired = (str?: string) => string;
   type DeletePaths = (paths: string | string[]) => Promise<void>;
+  type HeredocTag = (strings: TemplateStringsArray, ...values: any[]) => string;
+  interface Heredoc extends HeredocTag {
+    /** a heredoc which expands the tabs which start a line to this many spaces */
+    withTabWidth(width: number): HeredocTag;
+  }
   type WarnLegacyToolchain = () => void;
 
   type StdioOptions = "pipe" | "ignore" | "inherit" |
