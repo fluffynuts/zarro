@@ -6,8 +6,18 @@
     // since my requirements are simple, I'll just roll my own.
     const os = require("os"), ZarroError = requireModule("zarro-error"), { system } = require("system-wrapper");
     async function open(url) {
+        if (os.platform() === "win32") {
+            // start is a cmd built-in, not a program, so it can't be spawned (or found in the PATH) by itself.
+            // The empty argument is the window title, which start takes the first quoted argument for.
+            await system("cmd.exe", ["/c", "start", "", escapeForCmd(url)]);
+            return;
+        }
         const opener = findOpenerForPlatform();
         await system(opener, [url]);
+    }
+    // cmd would take these as operators (eg & runs a second command), so escape them with ^
+    function escapeForCmd(value) {
+        return value.replace(/[&|<>^()]/g, "^$&");
     }
     function findOpenerForPlatform() {
         switch (os.platform()) {
@@ -18,8 +28,6 @@
             case "linux":
             case "openbsd":
                 return "xdg-open";
-            case "win32":
-                return "start";
             case "cygwin":
                 // if we believe: https://stackoverflow.com/a/577698/1697008
                 return "cygstart";
