@@ -21,7 +21,7 @@ however, take away the pain of:
 - (deprecated) knowing _where_ msbuild lives and being able to use a specific version of it, for projects
   which can't build with `dotnet` (eg non-SDK-style projects): set `DOTNET_CORE=0` and install
   [gulp-msbuild](https://www.npmjs.com/package/gulp-msbuild) yourself
-  (`npm install --save-dev gulp-msbuild uuid`); zarro no longer installs it, and this
+  (`npm install --save-dev gulp-msbuild@^0.11.3 uuid`); zarro no longer installs it, and this
   toolchain (with nuget.exe and the NUnit runners) will be removed in a future major version
 - running tests via `dotnet test` or via the NUnit CLI runner, as appropriate
 - running coverage reporting (.NET Framework) via OpenCover
