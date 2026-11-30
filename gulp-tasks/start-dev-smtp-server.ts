@@ -4,6 +4,7 @@
     { log } = requireModule<GulpUtil>("gulp-util"),
     { redBright, yellowBright } = requireModule<AnsiColors>("ansi-colors"),
     env = requireModule<Env>("env"),
+    heredoc = requireModule<Heredoc>("heredoc"),
     debug = requireModule<DebugFactory>("debug")(__filename),
     mailpitAllIps = "[::]",
     gulp = requireModule<Gulp>("gulp");
@@ -75,10 +76,10 @@
       url = generateInterfaceUrlFor(ip, port),
       { open } = requireModule<Open>("open");
     await waitForUrlToBecomeAvailable(url);
-    logInfo(`
-    Opening the dev smtp interface in your browser (${url})
-    To disable this behavior, set env variable ${env.DEV_SMTP_OPEN_INTERFACE}=0
-`.trim());
+    logInfo(heredoc`
+      Opening the dev smtp interface in your browser (${ url })
+      To disable this behavior, set env variable ${ env.DEV_SMTP_OPEN_INTERFACE }=0
+    `);
     await open(url);
   }
 

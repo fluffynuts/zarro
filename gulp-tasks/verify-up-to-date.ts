@@ -13,7 +13,7 @@
     readLastFetchTime = requireModule<ReadLastFetchTime>("read-last-fetch-time"),
     gulp = requireModule<GulpWithHelp>("gulp"),
     gitBroadcastConfigFile = ".git-broadcast",
-    { heredoc } = require("heredoc-ts"),
+    heredoc = requireModule<Heredoc>("heredoc"),
     { fileExists, readTextFile } = require("yafs"),
     ZarroError = requireModule<ZarroError>("zarro-error"),
     taskName = "verify-up-to-date";

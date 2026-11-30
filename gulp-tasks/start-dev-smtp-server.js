@@ -1,6 +1,6 @@
 "use strict";
 (function () {
-    const ZarroError = requireModule("zarro-error"), { log } = requireModule("gulp-util"), { redBright, yellowBright } = requireModule("ansi-colors"), env = requireModule("env"), debug = requireModule("debug")(__filename), mailpitAllIps = "[::]", gulp = requireModule("gulp");
+    const ZarroError = requireModule("zarro-error"), { log } = requireModule("gulp-util"), { redBright, yellowBright } = requireModule("ansi-colors"), env = requireModule("env"), heredoc = requireModule("heredoc"), debug = requireModule("debug")(__filename), mailpitAllIps = "[::]", gulp = requireModule("gulp");
     env.associate([
         env.DEV_SMTP_DETACHED,
         env.DEV_SMTP_PORT,
@@ -48,10 +48,10 @@
         }
         const url = generateInterfaceUrlFor(ip, port), { open } = requireModule("open");
         await waitForUrlToBecomeAvailable(url);
-        logInfo(`
-    Opening the dev smtp interface in your browser (${url})
-    To disable this behavior, set env variable ${env.DEV_SMTP_OPEN_INTERFACE}=0
-`.trim());
+        logInfo(heredoc `
+      Opening the dev smtp interface in your browser (${url})
+      To disable this behavior, set env variable ${env.DEV_SMTP_OPEN_INTERFACE}=0
+    `);
         await open(url);
     }
     async function waitForUrlToBecomeAvailable(url) {

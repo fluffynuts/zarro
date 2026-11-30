@@ -14,3 +14,7 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@types/through2"
         update-types: ["version-update:semver-major"]
+      # typings follow the oldest node zarro supports (engines), so a new major describes APIs
+      # that node 22 lacks; tests/package-invariants.spec.ts ties the two together
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
