@@ -223,4 +223,153 @@ describe(`log`, () => {
         .not.toHaveBeenCalled();
     });
   });
+
+  describe(`colours`, () => {
+    // ansi-colors has an "enabled" switch which its typings for the style functions do not show
+    const colors = requireModule<GulpUtil>("gulp-util").colors as unknown as { enabled: boolean };
+    const wereEnabled = colors.enabled;
+
+    beforeEach(() => {
+      colors.enabled = true;
+      log.enableOutput();
+      log.setThreshold(log.LogLevels.Debug);
+      log.suppressTimestamps();
+    });
+
+    afterEach(() => {
+      colors.enabled = wereEnabled;
+      jest.restoreAllMocks();
+      log.showTimestamps();
+      log.setThreshold(log.LogLevels.Info);
+    });
+
+    const bold = "\u001b[1m";
+    const testCases = [
+      { fn: "debug", colour: "grey", code: 90 },
+      { fn: "info", colour: "yellow", code: 33 },
+      { fn: "notice", colour: "cyan", code: 36 },
+      { fn: "warn", colour: "magenta", code: 35 },
+      { fn: "warning", colour: "magenta", code: 35 },
+      { fn: "ok", colour: "green", code: 32 },
+      { fn: "error", colour: "bright red", code: 91 },
+      { fn: "fail", colour: "bright red", code: 91 }
+    ] as { fn: string, colour: string, code: number }[];
+
+    testCases.forEach(({ fn, colour, code }) => {
+      it(`log.${ fn } should print in ${ colour }`, () => {
+        // Arrange
+        jest.spyOn(console, "log").mockImplementation(() => {
+        });
+        const message = faker.word.words(3);
+        // Act
+        (log as any)[fn](message);
+        // Assert
+        const printed = (console.log as jest.Mock).mock.calls[0][0] as string;
+        expect(printed)
+          .toContain(`\u001b[${ code }m`);
+        expect(printed)
+          .toContain(message);
+      });
+    });
+
+    it(`log.error should not also be bold: bright red already stands out`, () => {
+      // Arrange
+      jest.spyOn(console, "log").mockImplementation(() => {
+      });
+      // Act
+      log.error(faker.word.words(3));
+      // Assert
+      expect((console.log as jest.Mock).mock.calls[0][0])
+        .not.toContain(bold);
+    });
+  });
+
+  describe(`output`, () => {
+    // timestamped output goes through fancy-log, which writes to stdout rather than console.log
+    function captureOutput(): string[] {
+      const output = [] as string[];
+      jest.spyOn(console, "log").mockImplementation((...args: any[]) => {
+        output.push(args.join(" "));
+      });
+      jest.spyOn(process.stdout, "write").mockImplementation((chunk: any) => {
+        output.push(`${ chunk }`);
+        return true;
+      });
+      return output;
+    }
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      log.enableOutput();
+      log.showTimestamps();
+      log.setThreshold(log.LogLevels.Info);
+    });
+
+    it.each([ "debug", "info", "notice", "warn", "warning", "error", "fail", "ok" ])(
+      `log.%s should print nothing when output is disabled (with or without timestamps)`,
+      (fn: string) => {
+        // Arrange
+        const output = captureOutput();
+        log.setThreshold(log.LogLevels.Debug);
+        log.disableOutput();
+        // Act
+        log.showTimestamps();
+        (log as any)[fn](faker.word.words(3));
+        log.suppressTimestamps();
+        (log as any)[fn](faker.word.words(3));
+        // Assert
+        expect(output)
+          .toEqual([]);
+      }
+    );
+
+    it(`should prefix a timestamp unless timestamps are suppressed`, () => {
+      // Arrange
+      const output = captureOutput();
+      log.enableOutput();
+      const
+        stamped = faker.word.words(3),
+        plain = faker.word.words(3);
+      // Act
+      log.showTimestamps();
+      log.info(stamped);
+      log.suppressTimestamps();
+      log.info(plain);
+      // Assert
+      const lines = output.join("").split("\n");
+      const
+        stampedLine = lines.find(l => l.includes(stamped)),
+        plainLine = lines.find(l => l.includes(plain));
+      expect(stampedLine)
+        .toMatch(/\[\d\d:\d\d:\d\d\]/);
+      expect(plainLine)
+        .toBeDefined();
+      expect(plainLine)
+        .not.toMatch(/\[\d\d:\d\d:\d\d\]/);
+    });
+  });
+
+  describe(`setThreshold`, () => {
+    afterEach(() => {
+      log.setThreshold(log.LogLevels.Info);
+    });
+
+    it.each([ "DEBUG", "INFO", "NOTICE", "WARNING" ])(`should accept the level name %p`, (name: string) => {
+      // Arrange
+      // Act
+      log.setThreshold(name);
+      // Assert
+      expect(log.threshold)
+        .toEqual((log.LogLevels as any)[name[0] + name.slice(1).toLowerCase()]);
+    });
+
+    it.each([ 0, 6, "NOT-A-LEVEL", "nonsense" ])(`should refuse %p, saying what to use instead`, (value: string | number) => {
+      // Arrange
+      // Act
+      const act = () => log.setThreshold(value);
+      // Assert
+      expect(act)
+        .toThrow(/LogLevels/);
+    });
+  });
 });

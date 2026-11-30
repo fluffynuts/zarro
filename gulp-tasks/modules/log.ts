@@ -128,7 +128,7 @@ import { StyleFunction } from "ansi-colors";
     }
 
     error(...args: any[]) {
-      this._print(args, "red", "bold");
+      this._print(args, "redBright");
     }
 
     fail(...args: any[]) {

@@ -100,7 +100,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
             }
         }
         error(...args) {
-            this._print(args, "red", "bold");
+            this._print(args, "redBright");
         }
         fail(...args) {
             this.error(args);
