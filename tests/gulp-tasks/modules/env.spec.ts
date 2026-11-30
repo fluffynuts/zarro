@@ -322,6 +322,40 @@ describe(`env`, () => {
         .toBeFalse();
     });
 
+    describe(`DOTNET_CORE`, () => {
+      let saved: string | undefined;
+      beforeEach(() => {
+        saved = process.env.DOTNET_CORE;
+        delete process.env.DOTNET_CORE;
+      });
+      afterEach(() => {
+        if (saved === undefined) {
+          delete process.env.DOTNET_CORE;
+        } else {
+          process.env.DOTNET_CORE = saved;
+        }
+      });
+
+      it(`should default to on: builds use the dotnet cli unless the legacy msbuild toolchain is asked for`, async () => {
+        // Arrange
+        // Act
+        const result = env.resolveFlag("DOTNET_CORE");
+        // Assert
+        expect(result)
+          .toBeTrue();
+      });
+
+      it.each([ "0", "false", "no" ])(`should be turned off, to select the legacy toolchain, by %p`, async (value: string) => {
+        // Arrange
+        process.env.DOTNET_CORE = value;
+        // Act
+        const result = env.resolveFlag("DOTNET_CORE");
+        // Assert
+        expect(result)
+          .toBeFalse();
+      });
+    });
+
     it(`should use the fallback value when the flag is not set in the environment`, async () => {
       // Arrange
       // Act

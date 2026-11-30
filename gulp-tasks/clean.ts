@@ -5,6 +5,7 @@
     tryDo = requireModule<TryDo<any>>("try-do"),
     debug = requireModule<DebugFactory>("debug")(__filename),
     throwIfNoFiles = requireModule<ThrowIfNoFiles>("throw-if-no-files"),
+    warnLegacyToolchain = requireModule<WarnLegacyToolchain>("warn-legacy-toolchain"),
     msbuild = requireModule<GulpMsBuild>("gulp-msbuild"),
     dotnetClean = requireModule<GulpDotNetCli>("gulp-dotnet-cli").clean,
     resolveMasks = requireModule<ResolveMasks>("resolve-masks"),
@@ -82,6 +83,7 @@
   }
 
   function cleanWithMsBuild() {
+    warnLegacyToolchain();
     const
       slnMasks = resolveBuildSolutionMasks();
     return promisifyStream(

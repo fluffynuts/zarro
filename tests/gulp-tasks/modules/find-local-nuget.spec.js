@@ -40,6 +40,7 @@ const yafs_1 = require("yafs");
 const run_locked_1 = require("../../test-helpers/run-locked");
 const should_skip_slow_network_tests_1 = require("../../test-helpers/should-skip-slow-network-tests");
 const spy_on_console_1 = require("../../test-helpers/spy-on-console");
+const use_legacy_toolchain_1 = require("../../test-helpers/use-legacy-toolchain");
 if ((0, should_skip_slow_network_tests_1.shouldSkipSlowNetworkTests)()) {
     describe(`find-local-nuget`, () => {
         it(`skipping tests`, async () => {
@@ -52,6 +53,7 @@ if ((0, should_skip_slow_network_tests_1.shouldSkipSlowNetworkTests)()) {
 }
 else {
     describe(`find-local-nuget`, () => {
+        (0, use_legacy_toolchain_1.useLegacyToolchain)();
         const findLocalNuget = requireModule("find-local-nuget");
         const os = require("os"), isWindows = os.platform() === "win32";
         beforeAll(() => {

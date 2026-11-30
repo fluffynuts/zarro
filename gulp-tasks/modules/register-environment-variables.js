@@ -161,8 +161,8 @@
         });
         env.register({
             name: "DOTNET_CORE",
-            default: "false",
-            help: "set to a truthy value to guide build to use 'dotnet build'"
+            default: "true",
+            help: "builds use the dotnet cli by default; set to 0 for the deprecated msbuild / nuget.exe / NUnit toolchain (needs gulp-msbuild installed)"
         });
         env.register({
             name: "NUNIT_ARCHITECTURE",

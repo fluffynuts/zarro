@@ -1,8 +1,10 @@
 const realSystem = { ...require("system-wrapper") };
 jest.doMock("system-wrapper", () => realSystem);
 import "expect-even-more-jest";
+import { useLegacyToolchain } from "../../test-helpers/use-legacy-toolchain";
 
 describe(`nuget-update-self`, () => {
+  useLegacyToolchain();
   const { spyOn } = jest;
   const
     path = require("path"),

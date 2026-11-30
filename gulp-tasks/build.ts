@@ -15,6 +15,7 @@ import { Stream, Transform } from "stream";
     resolveMasks = requireModule<ResolveMasks>("resolve-masks"),
     logConfig = requireModule<LogConfig>("log-config"),
     tryDo = requireModule<TryDo<any>>("try-do"),
+    warnLegacyToolchain = requireModule<WarnLegacyToolchain>("warn-legacy-toolchain"),
     msbuild = requireModule<GulpMsBuild>("gulp-msbuild");
 
   gulp.task("prebuild", gulp.series("nuget-restore", "clean"));
@@ -129,6 +130,7 @@ If the error looks transient, I suggest setting the environment
   }
 
   function buildForNETFramework(solutions: Transform) {
+    warnLegacyToolchain();
     log.info(chalk.yellowBright("Building with MsBuild"));
     return promisifyStream(buildAsStream(solutions));
   }

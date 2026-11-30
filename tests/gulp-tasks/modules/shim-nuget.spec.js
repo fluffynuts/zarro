@@ -37,7 +37,9 @@ require("expect-even-more-jest");
 const filesystem_sandbox_1 = require("filesystem-sandbox");
 const yafs_1 = require("yafs");
 const path = __importStar(require("path"));
+const use_legacy_toolchain_1 = require("../../test-helpers/use-legacy-toolchain");
 describe(`shim-nuget`, () => {
+    (0, use_legacy_toolchain_1.useLegacyToolchain)();
     const isWindows = requireModule("is-windows"), findLocalNuget = requireModule("find-local-nuget"), sut = requireModule("shim-nuget");
     if (isWindows()) {
         describe(`on windows`, () => {
