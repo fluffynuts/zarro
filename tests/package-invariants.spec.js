@@ -52,6 +52,23 @@ describe(`package.json invariants`, () => {
         expect(offending)
             .toEqual([]);
     });
+    it(`should type against the oldest node it supports, not the newest`, () => {
+        // Arrange
+        const floor = semver.minVersion(pkg.engines.node).major, typesRange = pkg.devDependencies["@types/node"];
+        // Act
+        const typesMajor = semver.minVersion(typesRange).major;
+        // Assert
+        expect(typesMajor)
+            .toEqual(floor);
+    });
+    it(`should declare the vinyl types it uses, rather than lean on @types/gulp (which describes gulp 4)`, () => {
+        // Arrange
+        // Act
+        const declared = Object.keys(pkg.devDependencies);
+        // Assert
+        expect(declared)
+            .toContain("@types/vinyl");
+    });
     describe(`dependencies zarro has deliberately dropped`, () => {
         const dropped = {
             "request": "deprecated and vulnerable: @cypress/request replaced it",
@@ -61,6 +78,7 @@ describe(`package.json invariants`, () => {
             "gulp-msbuild": "an optional peer: only the deprecated msbuild toolchain needs it",
             "uuid": "an optional peer, needed only because gulp-msbuild requires it without declaring it",
             "fancy-log": "zarro prints its own timestamps now (timestamped-log), which was all it was for",
+            "@types/gulp": "describes gulp 4; zarro uses gulp 5 and declares the vinyl types it needs directly",
             "heredoc-ts": "zarro has its own heredoc module (gulp-tasks/modules/heredoc)"
         };
         Object.keys(dropped).forEach(name => {
