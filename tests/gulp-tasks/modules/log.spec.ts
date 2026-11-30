@@ -285,7 +285,7 @@ describe(`log`, () => {
   });
 
   describe(`output`, () => {
-    // timestamped output goes through fancy-log, which writes to stdout rather than console.log
+    // timestamped output goes through gulp-util's log (timestamped-log), which writes the timestamp straight to stdout
     function captureOutput(): string[] {
       const output = [] as string[];
       jest.spyOn(console, "log").mockImplementation((...args: any[]) => {
