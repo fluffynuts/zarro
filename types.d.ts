@@ -1077,6 +1077,10 @@ declare global {
   interface Heredoc extends HeredocTag {
     /** a heredoc which expands the tabs which start a line to this many spaces */
     withTabWidth(width: number): HeredocTag;
+    /** the tab width an .editorconfig's text asks for (tab_width, else a numeric indent_size), if it does */
+    tabWidthFrom(editorconfig: string): number | undefined;
+    /** the tab width of the nearest .editorconfig, looking from this folder up, else 4 */
+    tabWidthFor(folder: string): number;
   }
   type WarnLegacyToolchain = () => void;
 
