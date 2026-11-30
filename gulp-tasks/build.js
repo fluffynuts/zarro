@@ -26,14 +26,16 @@ Object.defineProperty(exports, "__esModule", { value: true });
     gulp.task("build", "Builds Visual Studio solutions in tree", ["prebuild"], tryBuild);
     gulp.task("quick-build", "Quick build without pre-cursors", tryBuild);
     async function tryBuild() {
-        return tryDo(build, "BUILD_RETRIES", e => console.error(chalk.red(`Build fails: ${e}`)), e => console.log(chalk.magentaBright(`
-Build fails! 
-
-${e}
-
-If the error looks transient, I suggest setting the environment 
-  variable 'BUILD_RETRIES' to some number > 0
-`.trim())));
+        return tryDo(build, "BUILD_RETRIES", e => console.error(chalk.red(`Build fails: ${e}`)), (e, attempts) => console.log(chalk.magentaBright(buildFailureMessage(e, attempts))));
+    }
+    function buildFailureMessage(e, attempts) {
+        const summary = `Build fails! \n\n${e}`;
+        if (attempts > 1) {
+            // retries were already asked for, so suggesting them would be no help
+            return summary;
+        }
+        return `${summary}\n\nIf the error looks transient, I suggest setting the environment \n` +
+            `  variable 'BUILD_RETRIES' to some number > 0`;
     }
     async function build() {
         const slnMasks = resolveMasks(env.BUILD_INCLUDE, [env.BUILD_EXCLUDE, env.BUILD_ADDITIONAL_EXCLUDE]);

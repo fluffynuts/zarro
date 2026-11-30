@@ -56,16 +56,18 @@ import { Stream, Transform } from "stream";
       build,
       "BUILD_RETRIES",
       e => console.error(chalk.red(`Build fails: ${ e }`)),
-      e => console.log(chalk.magentaBright(`
-Build fails! 
-
-${e}
-
-If the error looks transient, I suggest setting the environment 
-  variable 'BUILD_RETRIES' to some number > 0
-`.trim()))
-
+      (e, attempts) => console.log(chalk.magentaBright(buildFailureMessage(e, attempts)))
     );
+  }
+
+  function buildFailureMessage(e: Error, attempts: number): string {
+    const summary = `Build fails! \n\n${ e }`;
+    if (attempts > 1) {
+      // retries were already asked for, so suggesting them would be no help
+      return summary;
+    }
+    return `${ summary }\n\nIf the error looks transient, I suggest setting the environment \n` +
+      `  variable 'BUILD_RETRIES' to some number > 0`;
   }
 
   async function build() {

@@ -220,5 +220,51 @@ describe(`integration testing`, () => {
           .toBeTrue();
       }, 240000);
     });
+
+    describe(`reporting a failed build (quick-build, so only the build is attempted)`, () => {
+      // a solution which dotnet refuses fails the build every time, quickly, and without the network
+      const haveDotnet = !!which.sync("dotnet", { nothrow: true });
+
+      async function failingBuild(env: Record<string, string | undefined>) {
+        const project = await Sandbox.create();
+        await project.writeFile("bad.sln", "not a solution");
+        return runZarro([ "quick-build" ], project.path, { DOTNET_CORE: undefined, ...env });
+      }
+
+      (haveDotnet ? it : it.skip)(`should summarise the failure, and suggest BUILD_RETRIES, when no retries were asked for`, async () => {
+        // Arrange
+        // Act
+        const result = await failingBuild({ BUILD_RETRIES: undefined });
+        // Assert
+        expect(result.succeeded)
+          .toBeFalse();
+        expect(result.output)
+          .toContain("Build fails!");
+        expect(result.output)
+          .toContain("I suggest setting the environment");
+        expect(result.output)
+          .toContain("BUILD_RETRIES");
+        expect(result.output)
+          .not.toContain("Gave up");
+      });
+
+      (haveDotnet ? it : it.skip)(`should say it gave up after retries + 1 attempts, and still summarise, without suggesting retries again`, async () => {
+        // Arrange
+        // Act
+        const result = await failingBuild({ BUILD_RETRIES: "1" });
+        // Assert
+        expect(result.succeeded)
+          .toBeFalse();
+        expect(result.output)
+          .toContain("Build fails: ");
+        expect(result.output)
+          .toContain("Gave up after 2 attempts");
+        expect(result.output)
+          .toContain("Build fails!");
+        expect(result.output)
+          .not.toContain("I suggest setting the environment");
+      });
+    });
   });
 });
+

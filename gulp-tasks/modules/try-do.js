@@ -33,19 +33,17 @@
                     if (requestedRetries > 0) {
                         console.log(chalk.magentaBright(`Gave up after ${attempts} attempt${attempts === 1 ? "" : "s"}`));
                     }
-                    else {
-                        if (onFinalFailure) {
-                            await onFinalFailure(e);
-                        }
-                        else {
-                            console.log(chalk.magentaBright(`Failed after ${attempts} attempt${attempts === 1 ? "" : "s"}`));
-                            if (typeof retries === "string") {
-                                if (process.env[retries] === undefined) {
-                                    console.info(chalk.yellow(`If the error looks transient, try setting the '${retries}' environment variable.`));
-                                }
-                                else {
-                                    console.info(chalk.yellow(`If the error looks transient, try setting the '${retries}' environment variable to a larger value (currently: ${process.env[retries]})`));
-                                }
+                    if (onFinalFailure) {
+                        await onFinalFailure(e, attempts);
+                    }
+                    else if (requestedRetries < 1) {
+                        console.log(chalk.magentaBright(`Failed after ${attempts} attempt${attempts === 1 ? "" : "s"}`));
+                        if (typeof retries === "string") {
+                            if (process.env[retries] === undefined) {
+                                console.info(chalk.yellow(`If the error looks transient, try setting the '${retries}' environment variable.`));
+                            }
+                            else {
+                                console.info(chalk.yellow(`If the error looks transient, try setting the '${retries}' environment variable to a larger value (currently: ${process.env[retries]})`));
                             }
                         }
                     }

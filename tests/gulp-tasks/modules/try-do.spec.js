@@ -131,6 +131,71 @@ describe(`try-do`, () => {
                 .not.toContain("Gave up");
         });
     });
+    describe(`onFinalFailure`, () => {
+        it(`should be called once, with the last error and the number of attempts made, when the retries are used up`, async () => {
+            // Arrange
+            const { logic, errors } = failing(100), onFinal = jest.fn();
+            captureOutput();
+            // Act
+            await sut(logic, 2, jest.fn(), onFinal).catch(() => {
+            });
+            // Assert
+            expect(onFinal)
+                .toHaveBeenCalledOnceWith(errors[2], 3);
+        });
+        it(`should come after the 'gave up' line`, async () => {
+            // Arrange
+            const output = captureOutput();
+            // Act
+            await sut(failing(100).logic, 1, jest.fn(), () => {
+                output.push("<onFinalFailure>");
+            }).catch(() => {
+            });
+            // Assert
+            expect(output)
+                .toEqual(["Retrying (1 / 1)", "Gave up after 2 attempts", "<onFinalFailure>"]);
+        });
+        it(`should be awaited before the rejection`, async () => {
+            // Arrange
+            const order = [];
+            captureOutput();
+            // Act
+            await sut(failing(100).logic, 1, jest.fn(), async () => {
+                await new Promise(resolve => setTimeout(resolve, 20));
+                order.push("handler done");
+            }).catch(() => {
+                order.push("rejected");
+            });
+            // Assert
+            expect(order)
+                .toEqual(["handler done", "rejected"]);
+        });
+        it(`should not be called when a retry works`, async () => {
+            // Arrange
+            const onFinal = jest.fn();
+            captureOutput();
+            // Act
+            await sut(failing(2).logic, 3, jest.fn(), onFinal);
+            // Assert
+            expect(onFinal)
+                .not.toHaveBeenCalled();
+        });
+        it(`should not be called for a failure which is going to be retried`, async () => {
+            // Arrange
+            const onFinal = jest.fn(), calls = [];
+            captureOutput();
+            // Act
+            await sut(failing(100).logic, 3, () => {
+                calls.push(onFinal.mock.calls.length);
+            }, onFinal).catch(() => {
+            });
+            // Assert
+            expect(calls)
+                .toEqual([0, 0, 0]);
+            expect(onFinal)
+                .toHaveBeenCalledTimes(1);
+        });
+    });
     it(`should report each failure which is going to be retried when there is no onTransientError`, async () => {
         // Arrange
         const output = captureOutput();
@@ -158,7 +223,7 @@ describe(`try-do`, () => {
             expect(onTransient)
                 .not.toHaveBeenCalled();
             expect(onFinal)
-                .toHaveBeenCalledOnceWith(errors[0]);
+                .toHaveBeenCalledOnceWith(errors[0], 1);
             expect(rejection)
                 .toBe(errors[0]);
         });

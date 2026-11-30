@@ -153,7 +153,7 @@ declare global {
     logic: AsyncVoidFunc<T>,
     retries: number | string,
     onTransientError?: ErrorReporter,
-    onFinalFailure?: ((e: Error) => void) | ((e: Error) => Promise<void>)
+    onFinalFailure?: ((e: Error, attempts: number) => void) | ((e: Error, attempts: number) => Promise<void>)
   ) => Promise<T>;
   type Optional<T> = T | undefined;
   type Nullable<T> = T | null;
