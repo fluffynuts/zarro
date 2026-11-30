@@ -99,12 +99,21 @@ doesn't want to move yet. What changes:
     - msbuild must be a modern one (Visual Studio or its Build Tools) to compile C# 6 and later. If none is
       found, gulp-msbuild falls back on the old compiler which comes with Windows and fails on, eg,
       string interpolation.
-4. **Smaller changes** you might notice:
+4. **Packages zarro no longer installs.** Local tasks sometimes `require()` a package which zarro merely
+   happened to depend on. If yours do, declare it yourself (`npm install --save-dev <package>`):
+    - `del` (dropped in 2.0; `del` 7 and later are ES-module-only, so with `require()` use `del@^6`);
+    - `gulp-dotnet-cli`, `request` and `decompress` (dropped in 1.220: zarro has its own `gulp-dotnet-cli`
+      module, available through `requireModule("gulp-dotnet-cli")`);
+    - `gulp-msbuild` and `uuid`, as above.
+5. **Smaller changes** you might notice:
     - `LOG_LEVEL=ERROR` now works (it used to fall back to `INFO`);
     - when a build, restore or clean fails after retries (`BUILD_RETRIES`), zarro now says how many attempts
       it made, and the failure summary no longer suggests setting `BUILD_RETRIES` after you already did;
     - `start-dev-smtp-server` opens its web interface on Windows;
-    - errors are printed in bright red.
+    - errors are printed in bright red;
+    - if you use zarro's `test-zarro` helper to test your project against a zarro version, it now fails when
+      one of its tasks fails (it used to log the failure and carry on), and honours `TEST_ZARRO_PACKAGE`, an npm
+      package spec (eg `file:/path/to/zarro.tgz`) to test instead of the version your code asks for.
 
 ## What's in the box
 

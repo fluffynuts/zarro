@@ -36,6 +36,10 @@ jobs:
   test:
     uses: ./.github/workflows/run-all-tests.yml
 
+  # zarro, as it would be published, building and testing real projects which use it
+  integration:
+    uses: ./.github/workflows/integration-testing.yml
+
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -84,7 +88,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   release:
-    needs: [ test, changes ]
+    needs: [ test, integration, changes ]
     if: >-
       needs.changes.outputs.ship == 'true' &&
       (

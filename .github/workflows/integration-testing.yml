@@ -1,46 +1,49 @@
 name: Integration Tests
 
+# Builds and tests real projects which use zarro, with THIS checkout of zarro (packed as it would be
+# published), not with whatever the registry has: it must be able to fail a release, so it tests the release.
 on:
-  push:
-    branches: [ master ]
-  pull_request:
-    branches: [ master ]
+  # called by release.yml, which only publishes when these pass; or run by hand
+  workflow_call:
+  workflow_dispatch:
 
 jobs:
-  main:
+  consumer:
+    name: ${{ matrix.consumer }}
+    strategy:
+      # one consumer failing says nothing about the others: see all of them
+      fail-fast: false
+      matrix:
+        consumer: [ NExpect, quackers, PeanutButter ]
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
       with:
         submodules: 'recursive'
+
     - name: Setup .NET for integration testing
       uses: actions/setup-dotnet@v4
       with:
         dotnet-version: 8.x
+
     - uses: actions/setup-node@v4
       with:
         node-version: '22'
 
-    - name: Build & Test NExpect
+    - name: Build and pack this checkout, as it would be published
       run: |
-        git clone https://github.com/fluffynuts/NExpect
-        cd NExpect
         npm i
-        npm run test-zarro
-        cd -
+        npm run build
+        npm pack --pack-destination "$RUNNER_TEMP"
+        echo "ZARRO_TARBALL=$(ls "$RUNNER_TEMP"/zarro-*.tgz)" >> "$GITHUB_ENV"
 
-    - name: Build & Test Quackers
+    - name: Build & test ${{ matrix.consumer }} with it
       run: |
-        git clone https://github.com/fluffynuts/quackers
-        cd quackers
+        git clone --recurse-submodules "https://github.com/fluffynuts/${{ matrix.consumer }}"
+        cd "${{ matrix.consumer }}"
         npm i
-        npm run test-zarro
-        cd -
-
-    - name: Build PeanutButter
-      run: |
-        git clone https://github.com/fluffynuts/PeanutButter
-        cd PeanutButter
-        npm i
-        npm run test-zarro
-        cd -
+        # install it before running anything: the zarro which runs the consumer's test-zarro task decides
+        # what it tests (TEST_ZARRO_PACKAGE) and whether a failure fails the run
+        npm install --no-save "file:$ZARRO_TARBALL"
+        node -e 'console.log("testing with zarro@" + require("zarro/package.json").version)'
+        TEST_ZARRO_PACKAGE="file:$ZARRO_TARBALL" npm run test-zarro
