@@ -89,7 +89,7 @@
     "undertaker-forward-reference": "^2.0.0",
     "unfetch": "^5.0.0",
     "vinyl": "^3.0.1",
-    "which": "^2.0.2",
+    "which": "^7.0.0",
     "xml2js": "^0.6.2",
     "yafs": "^1.48.0"
   },
