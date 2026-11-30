@@ -12,7 +12,8 @@ import { StyleFunction } from "ansi-colors";
       DEBUG,
       INFO,
       NOTICE,
-      WARNING
+      WARNING,
+      ERROR
     } as Dictionary<number>,
     ZarroError = requireModule<ZarroError>("zarro-error");
 

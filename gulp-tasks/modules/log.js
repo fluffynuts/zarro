@@ -6,7 +6,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
         DEBUG,
         INFO,
         NOTICE,
-        WARNING
+        WARNING,
+        ERROR
     }, ZarroError = requireModule("zarro-error");
     class LogLevels {
         get Debug() {

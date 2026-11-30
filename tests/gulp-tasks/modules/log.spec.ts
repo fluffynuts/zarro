@@ -354,13 +354,52 @@ describe(`log`, () => {
       log.setThreshold(log.LogLevels.Info);
     });
 
-    it.each([ "DEBUG", "INFO", "NOTICE", "WARNING" ])(`should accept the level name %p`, (name: string) => {
+    it.each([ "DEBUG", "INFO", "NOTICE", "WARNING", "ERROR" ])(`should accept the level name %p`, (name: string) => {
       // Arrange
       // Act
       log.setThreshold(name);
       // Assert
       expect(log.threshold)
         .toEqual((log.LogLevels as any)[name[0] + name.slice(1).toLowerCase()]);
+    });
+
+    describe(`from the LOG_LEVEL environment variable`, () => {
+      let saved: string | undefined;
+      beforeEach(() => {
+        saved = process.env.LOG_LEVEL;
+      });
+      afterEach(() => {
+        if (saved === undefined) {
+          delete process.env.LOG_LEVEL;
+        } else {
+          process.env.LOG_LEVEL = saved;
+        }
+      });
+
+      function thresholdWhenStartedWith(level: string): number {
+        process.env.LOG_LEVEL = level;
+        let result = -1;
+        jest.isolateModules(() => {
+          result = requireModule<Log>("log").threshold as number;
+        });
+        return result;
+      }
+
+      it.each([
+        [ "DEBUG", 1 ],
+        [ "INFO", 2 ],
+        [ "NOTICE", 3 ],
+        [ "WARNING", 4 ],
+        [ "ERROR", 5 ],
+        [ "error", 5 ]
+      ])(`should start at the level named %p (threshold %p), case-insensitively`, (name: string, expected: number) => {
+        // Arrange
+        // Act
+        const result = thresholdWhenStartedWith(name);
+        // Assert
+        expect(result)
+          .toEqual(expected);
+      });
     });
 
     it.each([ 0, 6, "NOT-A-LEVEL", "nonsense" ])(`should refuse %p, saying what to use instead`, (value: string | number) => {

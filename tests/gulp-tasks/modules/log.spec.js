@@ -297,13 +297,50 @@ describe(`log`, () => {
         afterEach(() => {
             log.setThreshold(log.LogLevels.Info);
         });
-        it.each(["DEBUG", "INFO", "NOTICE", "WARNING"])(`should accept the level name %p`, (name) => {
+        it.each(["DEBUG", "INFO", "NOTICE", "WARNING", "ERROR"])(`should accept the level name %p`, (name) => {
             // Arrange
             // Act
             log.setThreshold(name);
             // Assert
             expect(log.threshold)
                 .toEqual(log.LogLevels[name[0] + name.slice(1).toLowerCase()]);
+        });
+        describe(`from the LOG_LEVEL environment variable`, () => {
+            let saved;
+            beforeEach(() => {
+                saved = process.env.LOG_LEVEL;
+            });
+            afterEach(() => {
+                if (saved === undefined) {
+                    delete process.env.LOG_LEVEL;
+                }
+                else {
+                    process.env.LOG_LEVEL = saved;
+                }
+            });
+            function thresholdWhenStartedWith(level) {
+                process.env.LOG_LEVEL = level;
+                let result = -1;
+                jest.isolateModules(() => {
+                    result = requireModule("log").threshold;
+                });
+                return result;
+            }
+            it.each([
+                ["DEBUG", 1],
+                ["INFO", 2],
+                ["NOTICE", 3],
+                ["WARNING", 4],
+                ["ERROR", 5],
+                ["error", 5]
+            ])(`should start at the level named %p (threshold %p), case-insensitively`, (name, expected) => {
+                // Arrange
+                // Act
+                const result = thresholdWhenStartedWith(name);
+                // Assert
+                expect(result)
+                    .toEqual(expected);
+            });
         });
         it.each([0, 6, "NOT-A-LEVEL", "nonsense"])(`should refuse %p, saying what to use instead`, (value) => {
             // Arrange
