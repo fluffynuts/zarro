@@ -23,6 +23,10 @@ function envNumber(name, fallback) {
     : envValue;
 }
 
+const esmOnlyPackages = [
+  "@octokit", "@faker-js", "universal-user-agent", "before-after-hook", "fast-content-type-parse", "json-with-bigint", "content-type"
+];
+
 module.exports = {
   testSequencer: "./tests/test-sequencer.js",
   // All imported modules in your tests should be mocked automatically
@@ -193,16 +197,20 @@ module.exports = {
   // Setting this value to "fake" allows the use of fake timers for functions such as "setTimeout"
   // timers: "real",
 
-  // A map from regular expressions to paths to transformers
-  // transform: null,
-  // transform: {
-  //   '^.+\\.tsx?$': 'ts-jest'
-  // }
+  // jest's module system can't require() ES modules, so the ES-module-only packages which
+  // fetch-github-release pulls in are compiled to CommonJS for the tests (production Node
+  // can require() them natively from 22.12, which is zarro's floor)
+  transform: {
+    "^.+\\.tsx?$": "ts-jest",
+    [`node_modules/(${ esmOnlyPackages.join("|") })/.+\\.js$`]: [
+      "ts-jest",
+      { tsconfig: { allowJs: true, module: "commonjs", isolatedModules: true } }
+    ]
+  },
 
-  // An array of regexp pattern strings that are matched against all source file paths, matched files will skip transformation
-  // transformIgnorePatterns: [
-  //   "\\\\node_modules\\\\"
-  // ],
+  transformIgnorePatterns: [
+    `node_modules/(?!(${ esmOnlyPackages.join("|") })/)`
+  ],
 
   // An array of regexp pattern strings that are matched against all modules before the module loader will automatically return a mock for them
   // unmockedModulePathPatterns: undefined,

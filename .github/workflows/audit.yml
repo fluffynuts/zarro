@@ -1,0 +1,31 @@
+name: Audit
+
+on:
+  # zarro ships its production dependencies to every consumer: a known advisory in them is worth knowing about
+  # even when nothing in this repository changed, hence the schedule
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - package.json
+      - package-lock.json
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    # took 0.2 minutes at most in recent runs; 5 is the floor, below which runner and network variance bites
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: 🟢 Setup NodeJS
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+
+    - name: Audit what zarro ships (production dependencies only)
+      run: npm audit --omit=dev

@@ -5,8 +5,13 @@ on:
   workflow_call:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   main:
+    # recent runs took up to 3.5 minutes: twice that
+    timeout-minutes: 7
     # not ubuntu-latest: 26.04 has no ca-certificates-mono / cert-sync, so mono
     # cannot validate any https certificate and nuget.exe fails every request
     runs-on: ubuntu-24.04
@@ -20,6 +25,7 @@ jobs:
       with:
         dotnet-version: |
           7.0.306
+          8.0.x
 
     - name: 🟢 Setup NodeJS
       uses: actions/setup-node@v4
@@ -28,6 +34,8 @@ jobs:
 
     - name: ⬆️ Fetch latest software lists
       run: |
+        # a mirror's transient failure (eg a 503 from security.ubuntu.com) should retry the download, not fail the run
+        echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
         sudo apt update -q
 
     - name: 🟥 Setup Redis for test locks
@@ -65,3 +73,30 @@ jobs:
         npm i
         npm run build
         npm test -- --bail=0
+
+  floor:
+    # took 0.5 minutes at most; 5 is the floor, below which runner and network variance bites
+    timeout-minutes: 5
+    # zarro claims a minimum Node ("engines" in package.json), so check it: install, build and start
+    # up on exactly that version. The unit tests are not run here: some need a newer Node than the floor
+    # (see http-client.spec), and the main job runs them on the latest 22.
+    # keep node-version equal to the floor: tests/package-invariants.spec.ts checks it.
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: 'recursive'
+
+    - name: 🟢 Setup NodeJS at the declared floor
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22.12.0'
+
+    - name: Install, build and start zarro on the floor
+      run: |
+        node --version
+        npm i
+        npm run build
+        node index.js --show-env > /dev/null
+        # ES-module-only dependencies must load through require() from the floor up
+        node -e 'require("@octokit/rest")'

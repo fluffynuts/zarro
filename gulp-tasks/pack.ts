@@ -9,7 +9,7 @@
     resolveMasks = requireModule<ResolveMasks>("resolve-masks"),
     env = requireModule<Env>("env"),
     { rewriteFile } = requireModule<RewriteFile>("rewrite-file"),
-    del = require("del"),
+    deletePaths = requireModule<DeletePaths>("delete-paths"),
     debug = requireModule<DebugFactory>("debug")(__filename),
     gulp = requireModule<Gulp>("gulp"),
     { mkdir } = require("yafs");
@@ -147,7 +147,7 @@
     "Removes any existing package artifacts",
     async () => {
       const packageFolder = env.resolve("PACK_TARGET_FOLDER");
-      await del(packageFolder);
+      await deletePaths(packageFolder);
       await mkdir(packageFolder);
     }
   );

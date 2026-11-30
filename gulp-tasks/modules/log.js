@@ -6,7 +6,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
         DEBUG,
         INFO,
         NOTICE,
-        WARNING
+        WARNING,
+        ERROR
     }, ZarroError = requireModule("zarro-error");
     class LogLevels {
         get Debug() {
@@ -87,8 +88,20 @@ Object.defineProperty(exports, "__esModule", { value: true });
             }
             this._print(args, "magenta");
         }
+        // for the rare notice which must not be missed: bright red, with a blank line before, between
+        // (one paragraph per argument) and after. Shown whenever log.warn would be.
+        warnProminently(...paragraphs) {
+            if (this._threshold > WARNING || this.outputDisabled) {
+                return;
+            }
+            console.log("");
+            for (const paragraph of paragraphs) {
+                this._print([paragraph], "redBright");
+                console.log("");
+            }
+        }
         error(...args) {
-            this._print(args, "red", "bold");
+            this._print(args, "redBright");
         }
         fail(...args) {
             this.error(args);

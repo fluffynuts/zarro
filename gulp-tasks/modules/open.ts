@@ -10,8 +10,28 @@
     { system } = require("system-wrapper");
 
   async function open(url: string): Promise<void> {
+    const target = normalise(url);
+    if (os.platform() === "win32") {
+      // start is a cmd built-in, not a program, so it can't be spawned (or found in the PATH) by itself.
+      // The empty argument is the window title, which start takes the first quoted argument for.
+      await system("cmd.exe", [ "/c", "start", "", escapeForCmd(target) ]);
+      return;
+    }
     const opener = findOpenerForPlatform();
-    await system(opener, [ url ]);
+    await system(opener, [ target ]);
+  }
+
+  // Refuses what isn't a url (so nothing is run for it), and percent-encodes what shouldn't be raw: spaces,
+  // quotes and angle brackets, which would otherwise be taken apart by the command line they are passed through.
+  function normalise(url: string): string {
+    const href = new URL(url).href;
+    // new URL leaves a % which doesn't start an escape alone, and cmd would take %PATH% for a variable
+    return href.replace(/%(?![0-9a-fA-F]{2})/g, "%25");
+  }
+
+  // cmd would take these as operators (eg & runs a second command), so escape them with ^
+  function escapeForCmd(value: string): string {
+    return value.replace(/[&|<>^()]/g, "^$&");
   }
 
   function findOpenerForPlatform(): string {
@@ -23,8 +43,6 @@
       case "linux":
       case "openbsd":
         return "xdg-open";
-      case "win32":
-        return "start";
       case "cygwin":
         // if we believe: https://stackoverflow.com/a/577698/1697008
         return "cygstart";

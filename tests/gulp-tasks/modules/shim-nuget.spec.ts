@@ -2,8 +2,10 @@ import "expect-even-more-jest";
 import { Sandbox } from "filesystem-sandbox";
 import { copyFile, rm, readTextFile } from "yafs";
 import * as path from "path";
+import { useLegacyToolchain } from "../../test-helpers/use-legacy-toolchain";
 
 describe(`shim-nuget`, () => {
+  useLegacyToolchain();
   const
     isWindows = requireModule<IsWindows>("is-windows"),
     findLocalNuget = requireModule<FindLocalNuget>("find-local-nuget"),

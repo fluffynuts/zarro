@@ -1,6 +1,6 @@
 "use strict";
 (function () {
-    const gulp = requireModule("gulp"), promisifyStream = requireModule("promisify-stream"), tryDo = requireModule("try-do"), debug = requireModule("debug")(__filename), throwIfNoFiles = requireModule("throw-if-no-files"), msbuild = requireModule("gulp-msbuild"), dotnetClean = requireModule("gulp-dotnet-cli").clean, resolveMasks = requireModule("resolve-masks"), env = requireModule("env"), chalk = requireModule("ansi-colors");
+    const gulp = requireModule("gulp"), promisifyStream = requireModule("promisify-stream"), tryDo = requireModule("try-do"), debug = requireModule("debug")(__filename), throwIfNoFiles = requireModule("throw-if-no-files"), warnLegacyToolchain = requireModule("warn-legacy-toolchain"), msbuild = requireModule("gulp-msbuild"), dotnetClean = requireModule("gulp-dotnet-cli").clean, resolveMasks = requireModule("resolve-masks"), env = requireModule("env"), chalk = requireModule("ansi-colors");
     const myVars = [
         env.BUILD_TOOLSVERSION,
         env.BUILD_CONFIGURATION,
@@ -52,6 +52,7 @@
         return resolveMasks("BUILD_INCLUDE", ["BUILD_EXCLUDE", "BUILD_ADDITIONAL_EXCLUDE"]);
     }
     function cleanWithMsBuild() {
+        warnLegacyToolchain();
         const slnMasks = resolveBuildSolutionMasks();
         return promisifyStream(gulp.src(slnMasks)
             .pipe(msbuild({

@@ -36,7 +36,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 require("expect-even-more-jest");
 const faker_1 = require("@faker-js/faker");
 const systemWrapper = __importStar(require("system-wrapper"));
+const use_legacy_toolchain_1 = require("../../test-helpers/use-legacy-toolchain");
 describe(`nuget`, () => {
+    (0, use_legacy_toolchain_1.useLegacyToolchain)();
     const { spyOn } = jest;
     const realSystem = { ...systemWrapper };
     jest.doMock("system-wrapper", () => {

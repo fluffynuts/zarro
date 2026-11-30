@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 (function () {
-    const chalk = requireModule("ansi-colors"), os = require("os"), env = requireModule("env"), gulp = requireModule("gulp"), debug = requireModule("debug")(__filename), promisifyStream = requireModule("promisify-stream"), throwIfNoFiles = requireModule("throw-if-no-files"), xbuild = requireModule("gulp-xbuild"), gutil = requireModule("gulp-util"), log = requireModule("log"), resolveMasks = requireModule("resolve-masks"), logConfig = requireModule("log-config"), tryDo = requireModule("try-do"), msbuild = requireModule("gulp-msbuild");
+    const chalk = requireModule("ansi-colors"), os = require("os"), env = requireModule("env"), gulp = requireModule("gulp"), debug = requireModule("debug")(__filename), promisifyStream = requireModule("promisify-stream"), throwIfNoFiles = requireModule("throw-if-no-files"), xbuild = requireModule("gulp-xbuild"), gutil = requireModule("gulp-util"), log = requireModule("log"), resolveMasks = requireModule("resolve-masks"), logConfig = requireModule("log-config"), tryDo = requireModule("try-do"), warnLegacyToolchain = requireModule("warn-legacy-toolchain"), msbuild = requireModule("gulp-msbuild");
     gulp.task("prebuild", gulp.series("nuget-restore", "clean"));
     const myTasks = ["build"], myVars = [
         env.BUILD_CONFIGURATION,
@@ -26,14 +26,16 @@ Object.defineProperty(exports, "__esModule", { value: true });
     gulp.task("build", "Builds Visual Studio solutions in tree", ["prebuild"], tryBuild);
     gulp.task("quick-build", "Quick build without pre-cursors", tryBuild);
     async function tryBuild() {
-        return tryDo(build, "BUILD_RETRIES", e => console.error(chalk.red(`Build fails: ${e}`)), e => console.log(chalk.magentaBright(`
-Build fails! 
-
-${e}
-
-If the error looks transient, I suggest setting the environment 
-  variable 'BUILD_RETRIES' to some number > 0
-`.trim())));
+        return tryDo(build, "BUILD_RETRIES", e => console.error(chalk.red(`Build fails: ${e}`)), (e, attempts) => console.log(chalk.magentaBright(buildFailureMessage(e, attempts))));
+    }
+    function buildFailureMessage(e, attempts) {
+        const summary = `Build fails! \n\n${e}`;
+        if (attempts > 1) {
+            // retries were already asked for, so suggesting them would be no help
+            return summary;
+        }
+        return `${summary}\n\nIf the error looks transient, I suggest setting the environment \n` +
+            `  variable 'BUILD_RETRIES' to some number > 0`;
     }
     async function build() {
         const slnMasks = resolveMasks(env.BUILD_INCLUDE, [env.BUILD_EXCLUDE, env.BUILD_ADDITIONAL_EXCLUDE]);
@@ -85,6 +87,7 @@ If the error looks transient, I suggest setting the environment
         return "off";
     }
     function buildForNETFramework(solutions) {
+        warnLegacyToolchain();
         log.info(chalk.yellowBright("Building with MsBuild"));
         return promisifyStream(buildAsStream(solutions));
     }

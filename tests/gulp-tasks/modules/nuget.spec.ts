@@ -1,8 +1,10 @@
 import "expect-even-more-jest";
 import { faker } from "@faker-js/faker";
 import * as systemWrapper from "system-wrapper";
+import { useLegacyToolchain } from "../../test-helpers/use-legacy-toolchain";
 
 describe(`nuget`, () => {
+  useLegacyToolchain();
   const { spyOn } = jest;
   const realSystem = { ...systemWrapper };
   jest.doMock("system-wrapper", () => {

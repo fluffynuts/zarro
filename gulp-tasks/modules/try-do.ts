@@ -1,26 +1,33 @@
 (function() {
   const
     env = requireModule<Env>("env"),
+    ZarroError = requireModule<ZarroError>("zarro-error"),
     chalk = requireModule<AnsiColors>("ansi-colors");
 
   async function tryDo<T>(
     logic: AsyncVoidFunc<T>,
     retries: number | string,
     onTransientError: ErrorReporter,
-    onFinalFailure: ((e: Error) => void) | ((e: Error) => Promise<void>)
+    onFinalFailure: ((e: Error, attempts: number) => void) | ((e: Error, attempts: number) => Promise<void>)
   ): Promise<T> {
-    // always attempt at least once
     const requestedRetries = typeof retries === "string"
       ? env.resolveNumber(retries as NumericEnvVar)
       : retries;
-    let totalAttempts = requestedRetries + 1;
-    if (totalAttempts < 0) {
-      totalAttempts = 1;
+    if (!Number.isInteger(requestedRetries) || requestedRetries < 0) {
+      // a mistake in the caller's configuration (usually an environment variable): not for us to guess at
+      const source = typeof retries === "string" ? ` from ${ retries }` : "";
+      throw new ZarroError(
+        `invalid number of retries (${ requestedRetries })${ source }: it must be a whole number, 0 or more`
+      );
     }
+    // 0 or more retries: always at least one attempt
+    let totalAttempts = requestedRetries + 1;
 
     let retryCount = 0;
+    let attempts = 0;
 
     while (totalAttempts-- > 0) {
+      attempts++;
       try {
         const result = await logic();
         return result;
@@ -34,17 +41,18 @@
           }
           console.log(chalk.green(`Retrying (${ ++retryCount } / ${ requestedRetries })`));
         } else {
-          if (requestedRetries < 1) {
-            if (onFinalFailure) {
-              await onFinalFailure(e)
-            } else {
-              console.log(chalk.magentaBright(`Failed after ${ totalAttempts } attempts`));
-              if (typeof retries === "string") {
-                if (process.env[retries] === undefined) {
-                  console.info(chalk.yellow(`If the error looks transient, try setting the '${retries}' environment variable.`));
-                } else {
-                  console.info(chalk.yellow(`If the error looks transient, try setting the '${retries}' environment variable to a larger value (currently: ${process.env[retries]})`));
-                }
+          if (requestedRetries > 0) {
+            console.log(chalk.magentaBright(`Gave up after ${ attempts } attempt${ attempts === 1 ? "" : "s" }`));
+          }
+          if (onFinalFailure) {
+            await onFinalFailure(e, attempts);
+          } else if (requestedRetries < 1) {
+            console.log(chalk.magentaBright(`Failed after ${ attempts } attempt${ attempts === 1 ? "" : "s" }`));
+            if (typeof retries === "string") {
+              if (process.env[retries] === undefined) {
+                console.info(chalk.yellow(`If the error looks transient, try setting the '${retries}' environment variable.`));
+              } else {
+                console.info(chalk.yellow(`If the error looks transient, try setting the '${retries}' environment variable to a larger value (currently: ${process.env[retries]})`));
               }
             }
           }

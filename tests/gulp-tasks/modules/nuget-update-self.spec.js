@@ -3,7 +3,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const realSystem = { ...require("system-wrapper") };
 jest.doMock("system-wrapper", () => realSystem);
 require("expect-even-more-jest");
+const use_legacy_toolchain_1 = require("../../test-helpers/use-legacy-toolchain");
 describe(`nuget-update-self`, () => {
+    (0, use_legacy_toolchain_1.useLegacyToolchain)();
     const { spyOn } = jest;
     const path = require("path"), findLocalNuget = requireModule("find-local-nuget"), nugetUpdateSelf = requireModule("nuget-update-self"), os = require("os"), isWindows = os.platform() === "win32";
     it(`should run the update -self command`, async () => {

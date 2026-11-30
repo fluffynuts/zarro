@@ -102,6 +102,11 @@ declare global {
     warn(...args: any[]): void;
 
     /**
+     * like warn, but set apart by blank lines and printed in bright red; one paragraph per argument
+     */
+    warnProminently(...paragraphs: string[]): void;
+
+    /**
      * @deprecated this is a link back to .warn(...)
      */
     warning(...args: any[]): void;
@@ -148,7 +153,7 @@ declare global {
     logic: AsyncVoidFunc<T>,
     retries: number | string,
     onTransientError?: ErrorReporter,
-    onFinalFailure?: ((e: Error) => void) | ((e: Error) => Promise<void>)
+    onFinalFailure?: ((e: Error, attempts: number) => void) | ((e: Error, attempts: number) => Promise<void>)
   ) => Promise<T>;
   type Optional<T> = T | undefined;
   type Nullable<T> = T | null;
@@ -453,6 +458,7 @@ declare global {
     "DOTNET_TEST_PREFIXES" |
     "VERSION_INCREMENT_STRATEGY" |
     "BUILD_TOOLS_FOLDER" |
+    "TEST_ZARRO_PACKAGE" |
     "MSBUILD_PROPERTIES" |
     "DEV_SMTP_BIND_IP" |
     "DEV_SMTP_INTERFACE_BIND_IP" |
@@ -663,6 +669,7 @@ declare global {
     DOTNET_TEST_PREFIXES: StringEnvVar;
     VERSION_INCREMENT_STRATEGY: VersionIncrementStrategy;
     BUILD_TOOLS_FOLDER: StringEnvVar;
+    TEST_ZARRO_PACKAGE: StringEnvVar;
     MSBUILD_PROPERTIES: StringEnvVar;
     DEV_SMTP_BIND_IP: StringEnvVar;
     DEV_SMTP_INTERFACE_BIND_IP: StringEnvVar;
@@ -1065,6 +1072,8 @@ declare global {
   type GitPush = (dryRun?: boolean | GitPushOptions, quiet?: boolean, where?: string) => Promise<void>;
   type GitPushTags = (dryRun?: boolean | GitPushOptions, comment?: string, where?: string) => Promise<void>;
   type QuoteIfRequired = (str?: string) => string;
+  type DeletePaths = (paths: string | string[]) => Promise<void>;
+  type WarnLegacyToolchain = () => void;
 
   type StdioOptions = "pipe" | "ignore" | "inherit" |
     Array<("pipe" | "ipc" | "ignore" | "inherit" | any | number | null | undefined)>;

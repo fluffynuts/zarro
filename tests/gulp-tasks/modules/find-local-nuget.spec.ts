@@ -5,6 +5,7 @@ import { FsEntities, ls } from "yafs";
 import { withLockedNuget } from "../../test-helpers/run-locked";
 import { shouldSkipSlowNetworkTests } from "../../test-helpers/should-skip-slow-network-tests";
 import { spyOnConsole } from "../../test-helpers/spy-on-console";
+import { useLegacyToolchain } from "../../test-helpers/use-legacy-toolchain";
 
 if (shouldSkipSlowNetworkTests()) {
   describe(`find-local-nuget`, () => {
@@ -17,6 +18,7 @@ if (shouldSkipSlowNetworkTests()) {
   });
 } else {
   describe(`find-local-nuget`, () => {
+    useLegacyToolchain();
     const findLocalNuget = requireModule<FindLocalNuget>("find-local-nuget");
 
     const

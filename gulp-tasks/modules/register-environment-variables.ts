@@ -13,6 +13,12 @@
     debug("-- start env var registration --");
 
     env.register({
+      name: "TEST_ZARRO_PACKAGE",
+      help: "for the test-zarro task: the npm package spec (eg file:/path/to/zarro.tgz) to test, instead of the zarro version the project asks for",
+      default: ""
+    });
+
+    env.register({
       name: "BUILD_TOOLS_FOLDER",
       help:
         "Location for downloading locally-used build tools (eg nuget, nunit, opencover, report generator)",
@@ -198,8 +204,8 @@
 
     env.register({
       name: "DOTNET_CORE",
-      default: "false",
-      help: "set to a truthy value to guide build to use 'dotnet build'"
+      default: "true",
+      help: "builds use the dotnet cli by default; set to 0 for the deprecated msbuild / nuget.exe / NUnit toolchain (needs gulp-msbuild installed)"
     });
 
     env.register({

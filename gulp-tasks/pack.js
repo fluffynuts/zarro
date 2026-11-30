@@ -1,6 +1,6 @@
 "use strict";
 (function () {
-    const getToolsFolder = requireModule("get-tools-folder"), path = require("path"), throwIfNoFiles = requireModule("throw-if-no-files"), { incrementPackageVersion } = requireModule("gulp-increment-nuget-package-version"), resolveMasks = requireModule("resolve-masks"), env = requireModule("env"), { rewriteFile } = requireModule("rewrite-file"), del = require("del"), debug = requireModule("debug")(__filename), gulp = requireModule("gulp"), { mkdir } = require("yafs");
+    const getToolsFolder = requireModule("get-tools-folder"), path = require("path"), throwIfNoFiles = requireModule("throw-if-no-files"), { incrementPackageVersion } = requireModule("gulp-increment-nuget-package-version"), resolveMasks = requireModule("resolve-masks"), env = requireModule("env"), { rewriteFile } = requireModule("rewrite-file"), deletePaths = requireModule("delete-paths"), debug = requireModule("debug")(__filename), gulp = requireModule("gulp"), { mkdir } = require("yafs");
     env.associate([
         "PACK_TARGET_FOLDER",
         "DOTNET_CORE",
@@ -87,7 +87,7 @@
     });
     gulp.task("clean-packages", "Removes any existing package artifacts", async () => {
         const packageFolder = env.resolve("PACK_TARGET_FOLDER");
-        await del(packageFolder);
+        await deletePaths(packageFolder);
         await mkdir(packageFolder);
     });
 })();

@@ -15,6 +15,7 @@ import { Stream, Transform } from "stream";
     resolveMasks = requireModule<ResolveMasks>("resolve-masks"),
     logConfig = requireModule<LogConfig>("log-config"),
     tryDo = requireModule<TryDo<any>>("try-do"),
+    warnLegacyToolchain = requireModule<WarnLegacyToolchain>("warn-legacy-toolchain"),
     msbuild = requireModule<GulpMsBuild>("gulp-msbuild");
 
   gulp.task("prebuild", gulp.series("nuget-restore", "clean"));
@@ -55,16 +56,18 @@ import { Stream, Transform } from "stream";
       build,
       "BUILD_RETRIES",
       e => console.error(chalk.red(`Build fails: ${ e }`)),
-      e => console.log(chalk.magentaBright(`
-Build fails! 
-
-${e}
-
-If the error looks transient, I suggest setting the environment 
-  variable 'BUILD_RETRIES' to some number > 0
-`.trim()))
-
+      (e, attempts) => console.log(chalk.magentaBright(buildFailureMessage(e, attempts)))
     );
+  }
+
+  function buildFailureMessage(e: Error, attempts: number): string {
+    const summary = `Build fails! \n\n${ e }`;
+    if (attempts > 1) {
+      // retries were already asked for, so suggesting them would be no help
+      return summary;
+    }
+    return `${ summary }\n\nIf the error looks transient, I suggest setting the environment \n` +
+      `  variable 'BUILD_RETRIES' to some number > 0`;
   }
 
   async function build() {
@@ -129,6 +132,7 @@ If the error looks transient, I suggest setting the environment
   }
 
   function buildForNETFramework(solutions: Transform) {
+    warnLegacyToolchain();
     log.info(chalk.yellowBright("Building with MsBuild"));
     return promisifyStream(buildAsStream(solutions));
   }

@@ -16,10 +16,13 @@ for dotnet core - yet)_
 
 ## Why not just use `msbuild`?
 
-Zarro wraps msbuild, using `gulp` orchestration under the hood. It does, however,
-take away the pain of:
-- knowing _where_ msbuild lives (since it consumes [gulp-msbuild](https://www.npmjs.com/package/gulp-msbuild)
-- being able to use a specific version of msbuild (again, thanks to `gulp-msbuild`)
+Zarro builds with the `dotnet` cli by default, using `gulp` orchestration under the hood. It does,
+however, take away the pain of:
+- (deprecated) knowing _where_ msbuild lives and being able to use a specific version of it, for projects
+  which can't build with `dotnet` (eg non-SDK-style projects): set `DOTNET_CORE=0` and install
+  [gulp-msbuild](https://www.npmjs.com/package/gulp-msbuild) yourself
+  (`npm install --save-dev gulp-msbuild@^0.11.3 uuid`); zarro no longer installs it, and this
+  toolchain (with nuget.exe and the NUnit runners) will be removed in a future major version
 - running tests via `dotnet test` or via the NUnit CLI runner, as appropriate
 - running coverage reporting (.NET Framework) via OpenCover
 - downloading local variants of tooling required for the above so that your CI server
@@ -53,6 +56,8 @@ gulp 3 tasks to run under gulp 4.
 
 ## Getting started
 
+Zarro 2 needs Node 22.12 or newer. Coming from zarro 1? See [Upgrading from 1.x](#upgrading-from-1x).
+
 1. `npm init -y` (if you don't already have a `package.json`
 2. `npm install --save-dev zarro`
 3. start adding scripts! for example:
@@ -71,6 +76,46 @@ are already built (required for .NET Framework / NUnit runner, and optimised for
 Add new custom tasks by invoking `zarro --create-task` to guide you through
 the process. This will create a skeleton task file for you under `local-tasks`
 with some of the boiler-plating already done.
+
+## Upgrading from 1.x
+
+Zarro 2 is a major release, so `zarro@^1` carries on working, and resolving, for anyone who can't or
+doesn't want to move yet. What changes:
+
+1. **Node 22.12 or newer.** Zarro relies on `require()` being able to load ES modules, which works
+   without a flag from 22.12. On an older Node, stay on `zarro@^1`.
+2. **`dotnet` is the default toolchain.** `DOTNET_CORE` now defaults on, so build, clean, pack, restore,
+   test and tool installation all use the `dotnet` cli. If you already set `DOTNET_CORE=1`, nothing changes
+   and you can remove it.
+3. **The msbuild toolchain is deprecated and opt-in.** If your projects can't be built with `dotnet build`
+   (classic, non-SDK-style projects, such as old .NET Framework projects with `packages.config`):
+    - the way forward is to convert them to SDK-style (`<Project Sdk="Microsoft.NET.Sdk">`), which `dotnet`
+      supports, including for .NET Framework targets, and then drop `DOTNET_CORE=0`;
+    - until then, set `DOTNET_CORE=0` (eg in `.zarro-defaults`) and install what that toolchain needs, which
+      zarro no longer installs: `npm install --save-dev gulp-msbuild@^0.11.3 uuid`
+      (not gulp-msbuild 1.x: it depends on the npm `node` package, which installs a node binary into
+      `.bin` and shadows yours, and 1.0.3 in particular can't be loaded at all, because its `main` points at
+      a file the package doesn't ship);
+    - you will see a deprecation warning, and the toolchain, with `nuget.exe` and the NUnit runners, will be
+      removed in a future major version;
+    - msbuild must be a modern one (Visual Studio or its Build Tools) to compile C# 6 and later. If none is
+      found, gulp-msbuild falls back on the old compiler which comes with Windows and fails on, eg,
+      string interpolation.
+4. **Packages zarro no longer installs.** Local tasks sometimes `require()` a package which zarro merely
+   happened to depend on. If yours do, declare it yourself (`npm install --save-dev <package>`):
+    - `del` (dropped in 2.0; `del` 7 and later are ES-module-only, so with `require()` use `del@^6`);
+    - `gulp-dotnet-cli`, `request` and `decompress` (dropped in 1.220: zarro has its own `gulp-dotnet-cli`
+      module, available through `requireModule("gulp-dotnet-cli")`);
+    - `gulp-msbuild` and `uuid`, as above.
+5. **Smaller changes** you might notice:
+    - `LOG_LEVEL=ERROR` now works (it used to fall back to `INFO`);
+    - when a build, restore or clean fails after retries (`BUILD_RETRIES`), zarro now says how many attempts
+      it made, and the failure summary no longer suggests setting `BUILD_RETRIES` after you already did;
+    - `start-dev-smtp-server` opens its web interface on Windows;
+    - errors are printed in bright red;
+    - if you use zarro's `test-zarro` helper to test your project against a zarro version, it now fails when
+      one of its tasks fails (it used to log the failure and carry on), and honours `TEST_ZARRO_PACKAGE`, an npm
+      package spec (eg `file:/path/to/zarro.tgz`) to test instead of the version your code asks for.
 
 ## What's in the box
 
@@ -157,7 +202,8 @@ example, [NExpect](https://github.com/fluffynuts/NExpect) does the following:
 ```
 
 in the above:
-- `DOTNET_CORE=1` instructs zarro to use `dotnet` instead of searching for `msbuild`
+- `DOTNET_CORE=1` instructs zarro to use `dotnet` instead of searching for `msbuild` (this is now the
+  default; `DOTNET_CORE=0` selects the deprecated msbuild toolchain)
 - `BUILD_EXCLUDE=...` instructs zarro to exclude everything under that folder, recursively
   (NExpect imports PeanutButter as a submodule to use some shared code without relying
    on another package dependency)

@@ -6,17 +6,38 @@ npm token, no `npm login` and no 2FA prompt.
 
 | event | what happens | npm tag |
 | --- | --- | --- |
-| a pull request from this repo (not dependabot) whose tests pass | publishes a **beta**: keeps major.minor, increments patch (1.217.0 -> 1.217.1); nothing is committed; a comment with the version is added to the PR | `beta` |
-| a merge to `master` whose tests pass | publishes a **stable** release: keeps major, increments minor, patch 0 (1.217.1 -> 1.218.0); commits `:bookmark: bump package version to X` to master, tags `vX` and creates a GitHub release with generated notes | `latest` |
+| a pull request from this repo (not dependabot) whose tests and integration tests pass | publishes a **beta**: keeps major.minor, increments patch (1.217.0 -> 1.217.1); nothing is committed; a comment with the version is added to the PR | `beta` |
+| a merge to `master` whose tests and integration tests pass | publishes a **stable** release: keeps major, increments minor, patch 0 (1.217.1 -> 1.218.0); commits `:bookmark: bump package version to X` to master, tags `vX` and creates a GitHub release with generated notes | `latest` |
 
 The version is worked out from the highest version on npm and in `package.json`
 (`.github/scripts/next-release-version.js`, with tests in `tests/github-scripts`), so
 betas keep counting up and two builds can't pick the same version. Publishes are
 serialised.
 
+## What gates a release
+
+A release needs two things to pass, on every pull request and merge, whether or not anything ships; the
+`release` job `needs` both:
+
+- the tests (`run-all-tests.yml`): the whole jest suite, and a `floor` job which installs, builds and starts
+  zarro on exactly the Node version which `package.json` declares as its minimum;
+- the **integration tests** (`integration-testing.yml`): this checkout is packed the way it would be published
+  (`npm pack`), and real projects are built and tested with it: NExpect, quackers and PeanutButter, one job
+  each. Each consumer's own `test-zarro` task runs with that tarball (`TEST_ZARRO_PACKAGE`), and a failing
+  task fails the job.
+
+The integration tests clone the consumers' **default branches at the time of the run**, so a change in one of
+those repositories can turn a zarro release red without any change here. (It has happened: quackers and
+PeanutButter needed fixes for dependencies which zarro no longer provides.) The check is doing its job: fix the
+consumer, then use "Re-run failed jobs" on the run, which clones afresh. If that dependence ever becomes a
+nuisance, the alternative is to pin each consumer to a commit, which you move deliberately.
+
+Every job has a `timeout-minutes`, twice its longest recent run and at least five minutes, so a hang can't hold
+a release up for hours. If a job times out for a reason which isn't a hang, raise its timeout.
+
 ## What doesn't publish
 
-The tests always run. But a pull request or a merge which only touches `tests/`, `.github/`,
+The tests always run. But a pull request (judged over the whole pull request against master, not push by push) or a merge which only touches `tests/`, `.github/`,
 markdown (`*.md`, README included), lockfiles or `.gitignore` publishes **nothing**, neither a
 beta nor a stable release. The `changes` job in the workflow decides this from the list of
 changed files (`.github/scripts/is-shipping-change.js`, with tests in `tests/github-scripts`)
@@ -78,3 +99,12 @@ a release, cancel before the `Publish to npm` step.
 
 The old route still works: `npm run release-beta` (patch, `beta` tag) and `npm run release`
 (minor, `latest`). It needs `npm login` and your 2FA code.
+
+## Major releases
+
+A major version is a deliberate act, because the release script only ever raises the minor
+(stable) or the patch (beta). To start a new major, set `version` in `package.json` to
+`<major>.0.0` in the pull request. The highest version on npm or in `package.json` is the base, so:
+the first beta is `<major>.0.1`, and the first stable release after it is `<major>.1.0` (there
+is no stable `<major>.0.x`). Consumers on the previous major are not moved: `latest` moves to the
+new major, but `^<previous major>` ranges keep resolving to the previous one.

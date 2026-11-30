@@ -1,6 +1,6 @@
 "use strict";
 (function () {
-    const debug = requireModule("debug")(__filename), gutil = requireModule("gulp-util"), { ls, FsEntities } = require("yafs"), getToolsFolder = requireModule("get-tools-folder"), nuget = requireModule("nuget"), { mkdir } = require("yafs"), ZarroError = requireModule("zarro-error"), env = requireModule("env"), del = require("del"), vars = {
+    const debug = requireModule("debug")(__filename), gutil = requireModule("gulp-util"), { ls, FsEntities } = require("yafs"), getToolsFolder = requireModule("get-tools-folder"), nuget = requireModule("nuget"), { mkdir } = require("yafs"), ZarroError = requireModule("zarro-error"), env = requireModule("env"), deletePaths = requireModule("delete-paths"), vars = {
         SKIP_NUGET_UPDATES: "SKIP_NUGET_UPDATES",
         NUGET_SOURCES: "NUGET_SOURCES"
     };
@@ -12,7 +12,7 @@
                 debug(` - ${d}`);
             });
         }
-        return del(dirs);
+        return deletePaths(dirs);
     }
     function generateNugetSourcesOptions(toolSpecifiedSource) {
         if (toolSpecifiedSource) {
