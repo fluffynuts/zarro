@@ -1,6 +1,7 @@
 (function() {
   const
     env = requireModule<Env>("env"),
+    ZarroError = requireModule<ZarroError>("zarro-error"),
     chalk = requireModule<AnsiColors>("ansi-colors");
 
   async function tryDo<T>(
@@ -9,14 +10,18 @@
     onTransientError: ErrorReporter,
     onFinalFailure: ((e: Error, attempts: number) => void) | ((e: Error, attempts: number) => Promise<void>)
   ): Promise<T> {
-    // always attempt at least once
     const requestedRetries = typeof retries === "string"
       ? env.resolveNumber(retries as NumericEnvVar)
       : retries;
-    let totalAttempts = requestedRetries + 1;
-    if (totalAttempts < 0) {
-      totalAttempts = 1;
+    if (!Number.isInteger(requestedRetries) || requestedRetries < 0) {
+      // a mistake in the caller's configuration (usually an environment variable): not for us to guess at
+      const source = typeof retries === "string" ? ` from ${ retries }` : "";
+      throw new ZarroError(
+        `invalid number of retries (${ requestedRetries })${ source }: it must be a whole number, 0 or more`
+      );
     }
+    // 0 or more retries: always at least one attempt
+    let totalAttempts = requestedRetries + 1;
 
     let retryCount = 0;
     let attempts = 0;

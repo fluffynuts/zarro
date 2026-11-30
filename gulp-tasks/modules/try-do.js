@@ -1,15 +1,17 @@
 "use strict";
 (function () {
-    const env = requireModule("env"), chalk = requireModule("ansi-colors");
+    const env = requireModule("env"), ZarroError = requireModule("zarro-error"), chalk = requireModule("ansi-colors");
     async function tryDo(logic, retries, onTransientError, onFinalFailure) {
-        // always attempt at least once
         const requestedRetries = typeof retries === "string"
             ? env.resolveNumber(retries)
             : retries;
-        let totalAttempts = requestedRetries + 1;
-        if (totalAttempts < 0) {
-            totalAttempts = 1;
+        if (!Number.isInteger(requestedRetries) || requestedRetries < 0) {
+            // a mistake in the caller's configuration (usually an environment variable): not for us to guess at
+            const source = typeof retries === "string" ? ` from ${retries}` : "";
+            throw new ZarroError(`invalid number of retries (${requestedRetries})${source}: it must be a whole number, 0 or more`);
         }
+        // 0 or more retries: always at least one attempt
+        let totalAttempts = requestedRetries + 1;
         let retryCount = 0;
         let attempts = 0;
         while (totalAttempts-- > 0) {

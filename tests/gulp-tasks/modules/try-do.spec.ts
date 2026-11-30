@@ -273,19 +273,51 @@ describe(`try-do`, () => {
         .toEqual("Failed after 1 attempt");
     });
 
-    it(`should still make one attempt when asked for a negative number of retries`, async () => {
+  });
+
+  describe(`with an invalid number of retries: a mistake in the caller's configuration, so stop and say so`, () => {
+    it.each([ -1, -5, 1.5 ])(`should reject %p before running anything, saying what is needed`, async (retries: number) => {
       // Arrange
       const
         { logic } = failing(10),
-        output = captureOutput();
+        onFinal = jest.fn();
+      captureOutput();
       // Act
-      await sut(logic, -5, jest.fn(), undefined as any).catch(() => {
-      });
+      const result = sut(logic, retries, jest.fn(), onFinal);
       // Assert
+      await expect(result)
+        .rejects.toThrow(`invalid number of retries (${ retries }): it must be a whole number, 0 or more`);
       expect(logic)
-        .toHaveBeenCalledTimes(1);
-      expect(output[0])
-        .toEqual("Failed after 1 attempt");
+        .not.toHaveBeenCalled();
+      expect(onFinal)
+        .not.toHaveBeenCalled();
+    });
+
+    it(`should name the environment variable when that is where the number came from`, async () => {
+      // Arrange
+      process.env[retriesVar] = "-2";
+      const { logic } = failing(10);
+      captureOutput();
+      // Act
+      const result = sut(logic, retriesVar, jest.fn(), jest.fn());
+      // Assert
+      await expect(result)
+        .rejects.toThrow(`invalid number of retries (-2) from ${ retriesVar }: it must be a whole number, 0 or more`);
+      expect(logic)
+        .not.toHaveBeenCalled();
+    });
+
+    it(`should be a ZarroError, which zarro reports without a stack trace`, async () => {
+      // Arrange
+      const
+        ZarroError = requireModule<any>("zarro-error"),
+        { logic } = failing(10);
+      captureOutput();
+      // Act
+      const rejection = await sut(logic, -1, jest.fn(), jest.fn()).catch((e: Error) => e);
+      // Assert
+      expect(rejection)
+        .toBeInstanceOf(ZarroError);
     });
   });
 
