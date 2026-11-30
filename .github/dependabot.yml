@@ -16,6 +16,16 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@types/through2"
         update-types: ["version-update:semver-major"]
+      # del 9, uuid 12+ and @octokit/rest 21+ are ESM-only (del 9 also needs Node 22, and its
+      # require() gives { deleteAsync } rather than a function); this project is CommonJS, and
+      # a consumer on an older Node would fail to load them. uuid is only needed because
+      # gulp-msbuild require()s it.
+      - dependency-name: "del"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "uuid"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@octokit/rest"
+        update-types: ["version-update:semver-major"]
       # gulp-msbuild 0.11.1 to 0.11.3 require uuid at runtime but only declare it as a dev
       # dependency; zarro therefore depends on uuid directly so they load.
       # 1.0.x depends on the npm "node" package (which its code never imports); that
