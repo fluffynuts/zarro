@@ -121,16 +121,15 @@ async function transpileTypeScriptFiles(
     return;
   }
 
-  importTypeScript(toTranspile);
+  const {
+    transpileModule,
+    ModuleKind
+  } = loadTypeScript(toTranspile);
 
   try {
     const
       { ExecStepContext } = require("exec-step"),
-      ctx = new ExecStepContext(),
-      {
-        transpileModule,
-        ModuleKind
-      } = require("typescript");
+      ctx = new ExecStepContext();
     for (const src of toTranspile) {
       if (!transpileAnyTypeScript) {
         const test = src.replace(/\.ts$/, ".js");
@@ -182,15 +181,23 @@ async function transpileTasksUnder(folder) {
   );
 }
 
-function importTypeScript(toTranspile) {
-  if (!toTranspile || toTranspile.length === 0) {
-    return;
-  }
+// Zarro does not bring TypeScript: it is only needed when a project has TypeScript tasks, and the version is the
+// project's to choose. It is looked for from the project first, so that it is the project's, and so that package
+// managers which keep a package's own dependencies apart from the project's still find it.
+function loadTypeScript(toTranspile) {
   try {
-    require("typescript");
+    return require(require.resolve("typescript", { paths: [ process.cwd(), __dirname ] }));
   } catch (e) {
-    const message = `TypeScript not installed, unable to transpile local tasks: \n- ${toTranspile.join("\n -")}`;
-    console.error(message);
+    if (e.code !== "MODULE_NOT_FOUND") {
+      throw e;
+    }
+    const files = (toTranspile || []).slice().sort().map(f => `- ${f}`).join("\n");
+    console.error(
+      `There are TypeScript files to transpile, but the 'typescript' package can't be found:\n` +
+      `${files}\n` +
+      `Zarro doesn't bring its own, so that the TypeScript version of your project is never overridden: ` +
+      `install one in your project (eg: npm install --save-dev typescript) and run zarro again.`
+    );
     process.exit(2);
   }
 }

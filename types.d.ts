@@ -353,7 +353,6 @@ declare global {
     ) => Promise<SystemResult | SystemError>;
   }
 
-  type VerifyExe = (path: string) => Promise<void>;
 
   interface VersionInfo {
     major: number;

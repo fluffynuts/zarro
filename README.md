@@ -122,6 +122,7 @@ doesn't want to move yet. What changes:
     - when a build, restore or clean fails after retries (`BUILD_RETRIES`), zarro now says how many attempts
       it made, and the failure summary no longer suggests setting `BUILD_RETRIES` after you already did;
     - `start-dev-smtp-server` opens its web interface on Windows;
+    - the `verify-exe` module is gone (it was unused, and required a package which doesn't exist);
     - errors are printed in bright red;
     - if you use zarro's `test-zarro` helper to test your project against a zarro version, it now fails when
       one of its tasks fails (it used to log the failure and carry on), and honours `TEST_ZARRO_PACKAGE`, an npm
@@ -289,6 +290,11 @@ Zarro will also search two folders:
 - local-tasks
 - override-tasks
 in the root of your repo, for extra tasks that you can access from your npm scripts.
+
+Tasks can be written in JavaScript or TypeScript. Zarro transpiles TypeScript tasks on the fly, but it
+doesn't bring TypeScript with it: the version is yours to choose, and it's never overridden by one of
+zarro's. If you have TypeScript tasks, install it in your project (`npm install --save-dev typescript`);
+if it's needed and can't be found, zarro stops and says so, listing the files.
 
 These can be brand-new functionality you'd like to add to your repo's build system,
 or you can _override existing tasks_, if they don't suit you. For example, if the `pack`
