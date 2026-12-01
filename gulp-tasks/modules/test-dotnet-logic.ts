@@ -28,7 +28,7 @@ import { StyleFunction } from "ansi-colors";
     gulp = requireModule<Gulp>("gulp"),
     log = requireModule<Log>("log"),
     path = require("path"),
-    gulpDebug = require("gulp-debug"),
+    debugFiles = requireModule<DebugFiles>("debug-files"),
     debug = requireModule<DebugFactory>("debug")(__filename),
     filter = require("gulp-filter"),
     ansiColors = requireModule<AnsiColors>("ansi-colors"),
@@ -156,14 +156,14 @@ import { StyleFunction } from "ansi-colors";
         .pipe(
           filter(netFrameworkTestAssemblyFilter(configuration))
         )
-        .pipe(gulpDebug({
+        .pipe(debugFiles({
           title: "before filter",
           logger: debug
         }))
         .pipe(filter(
           (file: BufferFile) => isDistinctFile(file.path, seenAssemblies)
         ))
-        .pipe(gulpDebug({
+        .pipe(debugFiles({
           title: "after filter",
           logger: debug
         }))

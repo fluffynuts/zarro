@@ -223,6 +223,11 @@ declare global {
   }
 
   type RunSequence = (...args: (string | Function)[]) => void;
+  interface DebugFilesOptions {
+    title: string;
+    logger: (message: string) => void;
+  }
+  type DebugFiles = (options: DebugFilesOptions) => import("stream").Transform;
   type RunTaskFn = (task: string) => Promise<void>;
   type RunTasksFn = (...tasks: string[]) => Promise<void>;
 
