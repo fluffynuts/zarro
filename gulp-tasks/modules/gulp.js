@@ -5,8 +5,8 @@
 const setTaskName = requireModule("set-task-name");
 
 const
-  quieter = requireModule("reduce-gulp-noise");
-gulp = require("gulp"),
+  quieter = requireModule("reduce-gulp-noise"),
+  gulp = require("gulp"),
   help = {},
   FwdRef = require("undertaker-forward-reference");
 

@@ -25,6 +25,16 @@ describe(`run-sequence`, () => {
         expect(ran)
             .toEqual(["first", "second", "done"]);
     });
+    it(`should say a callback is needed when given just one task and no callback`, () => {
+        // Arrange
+        register("rs-lonely", () => {
+        });
+        // Act
+        const act = () => runSequence("rs-lonely");
+        // Assert
+        expect(act)
+            .toThrow(/callback/);
+    });
     it(`should insist on a callback as the last argument`, () => {
         // Arrange
         register("rs-only", () => {

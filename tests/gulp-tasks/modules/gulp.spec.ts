@@ -1,5 +1,7 @@
 import "expect-even-more-jest";
 import { faker } from "@faker-js/faker";
+import * as path from "path";
+import { spawnSync } from "child_process";
 
 // zarro's gulp is gulp 5, with the gulp 3 style of defining tasks still working (and forward references),
 // so tasks written long ago, and tasks which people write the way they always have, keep working
@@ -114,5 +116,23 @@ describe(`gulp`, () => {
     // Assert
     expect(help)
       .toBeDefined();
+  });
+
+  it(`should not leak its working variables into the global scope`, () => {
+    // Arrange
+    const
+      requireModulePath = path.resolve("gulp-tasks/modules/require-module"),
+      script = `
+        const requireModule = require(${ JSON.stringify(requireModulePath) });
+        requireModule("gulp");
+        console.log(JSON.stringify([ "gulp", "help", "FwdRef" ].filter(name => name in globalThis)));
+      `;
+    // Act
+    const result = spawnSync(process.execPath, [ "-e", script ], { encoding: "utf8", timeout: 60000 });
+    // Assert
+    expect(result.stderr)
+      .toEqual("");
+    expect(JSON.parse(result.stdout.trim().split("\n").pop() as string))
+      .toEqual([]);
   });
 });
