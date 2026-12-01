@@ -80,6 +80,7 @@
   },
   "exclude": [
     "external-tasks",
-    "tests_deprecated"
+    "tests_deprecated",
+    "tmp"
   ]
 }

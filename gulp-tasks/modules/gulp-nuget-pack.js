@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 (function () {
-    const temp = require("temp"), { mkdir } = require("yafs"), Vinyl = require("vinyl"), fs = require("./fs"), path = require("path"), parseXml = requireModule("parse-xml"), isPromise = requireModule("is-promise"), gutil = requireModule("gulp-util"), spawnNuget = requireModule("spawn-nuget"), debug = requireModule("debug")(__filename), env = requireModule("env"), es = require("event-stream");
+    const os = require("os"), nodeFs = require("fs"), { mkdir } = require("yafs"), Vinyl = require("vinyl"), fs = require("./fs"), path = require("path"), parseXml = requireModule("parse-xml"), isPromise = requireModule("is-promise"), gutil = requireModule("gulp-util"), spawnNuget = requireModule("spawn-nuget"), debug = requireModule("debug")(__filename), env = requireModule("env"), es = require("event-stream");
     env.associate([
         "PACK_BASE_PATH",
         "PACK_VERSION",
@@ -71,7 +71,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
         if (options.legacySymbols === undefined) {
             options.legacySymbols = env.resolveFlag("PACK_LEGACY_SYMBOLS");
         }
-        const tracked = temp.track(), workDir = tracked.mkdirSync();
+        const workDir = nodeFs.mkdtempSync(path.join(os.tmpdir(), "zarro-nuget-pack-"));
         let promise = Promise.resolve();
         return es.through(function write(file) {
             promise = promise.then(async () => {
@@ -105,9 +105,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
                 errored = true;
                 this.emit("error", err);
             });
+            nodeFs.rmSync(workDir, { recursive: true, force: true });
             if (!errored) {
-                tracked.cleanup()
-                    .catch(() => { });
                 this.emit("end");
             }
         });

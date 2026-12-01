@@ -5,7 +5,8 @@ const
 	PluginError = require("plugin-error"),
 	es = require("event-stream"),
 	path = require("path"),
-	temp = require("temp"),
+	os = require("os"),
+	crypto = require("crypto"),
 	chalk = require("ansi-colors"),
 	fs = require("fs"),
 	debug = require("debug")("gulp-nunit-runner"),
@@ -131,9 +132,9 @@ function run(stream, files, options) {
 	options.options = options.options || {};
 
 	if (!options.options.result && options.teamcity) {
-		temp.track(true);
-		options.options.result = temp.path({suffix: '.xml'});
-		cleanupTempFiles = temp.cleanup;
+		const resultFile = path.join(os.tmpdir(), "nunit-result-" + crypto.randomUUID() + ".xml");
+		options.options.result = resultFile;
+		cleanupTempFiles = () => fs.rmSync(resultFile, { force: true });
 	}
 
 	assemblies = files.map(function (file) {

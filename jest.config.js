@@ -178,9 +178,11 @@ module.exports = {
   ],
 
   // An array of regexp pattern strings that are matched against all test paths, matched tests are skipped
-  // testPathIgnorePatterns: [
-  //   "\\\\node_modules\\\\"
-  // ],
+  // tmp/ holds clones of other projects: their specs are not ours
+  testPathIgnorePatterns: [
+    "/node_modules/",
+    "<rootDir>/tmp/"
+  ],
 
   // The regexp pattern or array of patterns that Jest uses to detect test files
   // testRegex: [],

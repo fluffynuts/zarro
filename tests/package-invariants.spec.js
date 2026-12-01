@@ -107,6 +107,7 @@ describe(`package.json invariants`, () => {
             "run-sequence": "written for gulp 3; zarro's run-sequence module is a gulp.series shim",
             "gulp-debug": "zarro logs the paths of files in a stream itself (debug-files)",
             "npm-run-all": "unmaintained, and pulls an old cross-spawn with a critical advisory; npm-run-all2 is the maintained drop-in",
+            "temp": "unmaintained, and pulls rimraf 2 (deprecated); node's fs.mkdtempSync and fs.rmSync do what zarro needs",
             "heredoc-ts": "zarro has its own heredoc module (gulp-tasks/modules/heredoc)"
         };
         Object.keys(dropped).forEach(name => {
