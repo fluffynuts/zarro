@@ -96,6 +96,7 @@ describe(`package.json invariants`, () => {
             "@types/gulp": "describes gulp 4; zarro uses gulp 5 and declares the vinyl types it needs directly",
             "run-sequence": "written for gulp 3; zarro's run-sequence module is a gulp.series shim",
             "gulp-debug": "zarro logs the paths of files in a stream itself (debug-files)",
+            "npm-run-all": "unmaintained, and pulls an old cross-spawn with a critical advisory; npm-run-all2 is the maintained drop-in",
             "heredoc-ts": "zarro has its own heredoc module (gulp-tasks/modules/heredoc)"
         };
         Object.keys(dropped).forEach(name => {
