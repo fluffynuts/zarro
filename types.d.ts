@@ -345,12 +345,6 @@ declare global {
 
   type GulpNunitRunner = (options: GulpNUnitRunnerOptions) => Transform;
 
-  interface GulpVersion {
-    major: number;
-    minor: number;
-    patch: number;
-  }
-
   type SetTaskName = (task: any, name: string) => any;
 
   type StringMap = (input: string) => string;

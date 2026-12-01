@@ -46,13 +46,16 @@ vs2019. The real win comes from:
 - it's easy to add more tasks to your pipeline for further processing
 - use the `gulp` orchestration framework to extend or override available tasks
 
-## _Which_ `gulp`? 3 or 4? They don't play well together!
+## About `gulp`
 
-Zarro has you covered here. The heart of Zarro was originally built for gulp 3.
-Version 4 came out and broke _everything_. I didn't feel like rewriting perfectly
-acceptable tasks, but I did want to keep up with the latest version of `gulp` and
-the speed advantages that were promised. As such, Zarro can consume and adapt
-gulp 3 tasks to run under gulp 4.
+Zarro provides `gulp` (version 5) for you: you don't need to install it yourself, and you should
+`requireModule("gulp")` rather than `require("gulp")` in your custom tasks (see [API](#api)).
+
+The heart of Zarro was originally built for gulp 3, and its tasks were written the way gulp 3 wanted:
+with an optional help string as the second argument, and an array of dependencies. Zarro's `gulp` keeps
+that style of task definition working on top of gulp 5 (and lets tasks refer to tasks defined later),
+so tasks written that way, in the past or today, still work. Running on gulp 3 itself is no longer
+supported: if you must, stay on `zarro@^1`.
 
 ## Getting started
 
@@ -106,9 +109,16 @@ doesn't want to move yet. What changes:
     - `del` (dropped in 2.0; `del` 7 and later are ES-module-only, so with `require()` use `del@^6`);
     - `gulp-dotnet-cli`, `request` and `decompress` (dropped in 1.220: zarro has its own `gulp-dotnet-cli`
       module, available through `requireModule("gulp-dotnet-cli")`);
-    - `gulp-msbuild` and `uuid`, as above.
-5. **Smaller changes** you might notice:
-    - `LOG_LEVEL=ERROR` now works (it used to fall back to `INFO`);
+    - `gulp-msbuild` and `uuid`, as above;
+    - `run-sequence`, `gulp-debug`, `fancy-log`, `heredoc-ts`, `cross-env` and `npm-run-all`: zarro does not
+      use them any more (it has its own `requireModule("run-sequence")`, `requireModule("heredoc")` and
+      timestamped log). If your npm scripts use `cross-env` or `run-s`, install them yourself, as zarro's own
+      copies were never available to your scripts.
+5. **Gulp 3 is no longer supported.** Tasks written the gulp 3 way (a help string, an array of dependencies)
+   still work, because zarro's `gulp` shims that in over gulp 5. If you need gulp 3 itself, stay on `zarro@^1`.
+6. **Smaller changes** you might notice:
+    - `LOG_LEVEL=ERROR` now works (it used to fall back to `INFO`), and a value which isn't a level name
+      falls back to `INFO` with a warning, rather than silently;
     - when a build, restore or clean fails after retries (`BUILD_RETRIES`), zarro now says how many attempts
       it made, and the failure summary no longer suggests setting `BUILD_RETRIES` after you already did;
     - `start-dev-smtp-server` opens its web interface on Windows;
@@ -313,10 +323,11 @@ though there are some exceptions. Some modules may be of interest to custom task
 
 - `gulp`
     - you should `requireModule("gulp")` wherever you would have normally
-        done `require("gulp")`. This gets you the patched version of gulp 4 which
-        will happily consume gulp 3 tasks and which has inbuilt support for help
-        for your tasks on both gulp 3 and 4. Most importantly, if you _do not_ use this
-        export, your tasks may not be correctly registered.
+        done `require("gulp")`. This gets you gulp 5, patched so that it will happily
+        consume tasks defined the way gulp 3 did (a help string and / or an array of
+        dependencies) and so that it has inbuilt support for help for your tasks.
+        Most importantly, if you _do not_ use this export, your tasks may not be
+        correctly registered.
 - `env`
     - provides a utility object to resolve environment variables for you
         - `register` can register an environment variable as known with a default

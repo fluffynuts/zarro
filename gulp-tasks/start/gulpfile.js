@@ -26,20 +26,28 @@ function tryFindGulpTasks(){
       // suppress
     }
   }
-  throw new Error("Can't automagically find gulp-tasks folder; try defining GULP_TASKS_FOLDER env var");
+  throw new Error(
+    `Can't find zarro's gulp-tasks folder (looked in ${ attempts.join(" and ") }). ` +
+    "Is zarro installed? Try `npm install --save-dev zarro`, or set the GULP_TASKS_FOLDER environment variable."
+  );
 }
 
 const
-  gulpTasksFolder = process.env.GULP_TASKS_FOLDER || tryFindGulpTasks(),
+  gulpTasksFolder = process.env.GULP_TASKS_FOLDER || tryFindGulpTasks();
+
+if (!folderExistsSync(gulpTasksFolder)) {
+  console.error(
+    `GULP_TASKS_FOLDER is set to '${ gulpTasksFolder }', which doesn't exist. ` +
+    "Unset it to use the gulp-tasks which come with zarro."
+  );
+  process.exit(2);
+}
+
+const
   requireModule = require(path.join(gulpTasksFolder, "modules", "require-module")),
   requireDir = require("require-dir");
 
 debug(`using gulp tasks from ${ gulpTasksFolder }`);
-
-if (!folderExistsSync(gulpTasksFolder)) {
-  console.error("Either clone `gulp-tasks` to the `gulp-tasks` folder or modify this script to avoid sadness");
-  process.exit(2);
-}
 
 bootstrapGulp();
 

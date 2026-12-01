@@ -63,4 +63,45 @@ describe(`start/gulpfile.js`, () => {
         expect(await sandbox.fileExists("package.json"))
             .toBeFalse();
     });
+    function runGulpfile(gulpfile, cwd, extraEnv) {
+        const env = { ...process.env, ...extraEnv };
+        delete env.RUNNING_AS_ZARRO;
+        return (0, child_process_1.spawnSync)(process.execPath, [gulpfile], {
+            cwd,
+            env: env,
+            input: "",
+            timeout: 60000,
+            encoding: "utf8"
+        });
+    }
+    it(`should say so, and exit, when GULP_TASKS_FOLDER points at a folder which isn't there`, async () => {
+        // Arrange
+        const sandbox = await filesystem_sandbox_1.Sandbox.create(), missing = sandbox.fullPathFor("not-there");
+        // Act
+        const result = runGulpfile(path.resolve("gulp-tasks/start/gulpfile.js"), sandbox.path, { GULP_TASKS_FOLDER: missing });
+        // Assert
+        expect(result.status)
+            .toEqual(2);
+        expect(result.stderr)
+            .toContain("GULP_TASKS_FOLDER");
+        expect(result.stderr)
+            .toContain(missing);
+        expect(result.stderr)
+            .not.toMatch(/clone/i);
+    });
+    it(`should say how to get zarro's tasks when it can't find them`, async () => {
+        // Arrange
+        const sandbox = await filesystem_sandbox_1.Sandbox.create(), copy = await sandbox.writeFile("gulpfile.js", require("fs").readFileSync(path.resolve("gulp-tasks/start/gulpfile.js"), "utf8")), env = { NODE_PATH: path.resolve("node_modules"), GULP_TASKS_FOLDER: "" };
+        // Act
+        const result = runGulpfile(sandbox.fullPathFor("gulpfile.js"), sandbox.path, env);
+        // Assert
+        expect(copy)
+            .toBeDefined();
+        expect(result.stderr)
+            .toContain("npm install --save-dev zarro");
+        expect(result.stderr)
+            .toContain("GULP_TASKS_FOLDER");
+        expect(result.stderr)
+            .not.toMatch(/clone/i);
+    });
 });
