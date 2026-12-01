@@ -4,6 +4,7 @@ import { Stream } from "stream";
 (function() {
   const
     PLUGIN_NAME = __filename.replace(/\.js$/, ""),
+    pluginName = "gulp-git-tag-from-package-nuspec",
     gutil = requireModule<GulpUtil>("gulp-util"),
     loadXmlFile = requireModule<LoadXmlFile>("load-xml-file"),
     es = require("event-stream"),
@@ -28,14 +29,16 @@ import { Stream } from "stream";
       },
       async function end(this: Stream) {
         if (nuspecs.length == 0) {
-          throw new ZarroError("no nuspecs found to tag from?");
+          return this.emit("error", new ZarroError(
+            `No package.nuspec reached ${ pluginName }, so there is no version to tag from. ` +
+            `Pipe a gulp.src() which matches the nuspec to tag from into it (relative globs are resolved from ${ process.cwd() }).`
+          ));
         }
         if (nuspecs.length > 1) {
-          throw new ZarroError(
-            `too many nuspecs! specify the one to use for creating a versioned tag!\n${ nuspecs.join(
-              "\n- "
-            ) }`
-          );
+          return this.emit("error", new ZarroError(
+            `More than one nuspec reached ${ pluginName }: specify the one to use for creating a versioned tag:\n` +
+            nuspecs.map(n => `- ${ n }`).join("\n")
+          ));
         }
         const
           xml = await loadXmlFile(nuspecs[0]),

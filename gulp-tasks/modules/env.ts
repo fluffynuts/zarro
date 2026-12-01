@@ -494,11 +494,18 @@
   }
 
   function resolveNumber(...names: string[]): number {
-    const value = resolveInternal(names),
-      asNumber = parseInt(value || "", 10);
+    const
+      value = resolveInternal(names),
+      asNumber = parseInt(value || "", 10),
+      namesToReport = names.join(" or ");
+    if (value === undefined || value === "") {
+      throw new ZarroError(
+        `no value for ${ namesToReport }: it should be a whole number`
+      );
+    }
     if (isNaN(asNumber)) {
       throw new ZarroError(
-        `${ value } is not a valid numeric value for ${ name }`
+        `${ namesToReport } should be a whole number, but is '${ value }'`
       );
     }
     logResolved(names, asNumber);

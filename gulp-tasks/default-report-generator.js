@@ -1,15 +1,17 @@
 "use strict";
 (function () {
-    const gulp = requireModule("gulp"), path = require("path"), findTool = requireModule("test-util-finder").findTool, { system } = require("system-wrapper"), quoteIfRequired = requireModule("quote-if-required"), { rm, mkdir, exists } = require("yafs"), env = requireModule("env");
+    const gulp = requireModule("gulp"), path = require("path"), findTool = requireModule("test-util-finder").findTool, { system } = require("system-wrapper"), quoteIfRequired = requireModule("quote-if-required"), { rm, mkdir, exists } = require("yafs"), env = requireModule("env"), getToolsFolder = requireModule("get-tools-folder"), ZarroError = requireModule("zarro-error");
     env.associate(["COVERAGE_XML", "COVERAGE_REPORTING_EXCLUDE"], "cover-dotnet");
     gulp.task("default-report-generator", `Generates HTML reports from existing coverage XML reports`, async () => {
         const reportGenerator = findTool("ReportGenerator.exe");
         if (!reportGenerator) {
-            return Promise.reject("No ReportGenerator.exe found in tools folder");
+            throw new ZarroError(`ReportGenerator.exe not found in the tools folder (${path.resolve(getToolsFolder())}). ` +
+                `Run the install-tools task to install it.`);
         }
         const coverageXml = env.resolve("COVERAGE_XML");
         if (!await exists(coverageXml)) {
-            return Promise.reject(`Can't find ${coverageXml}`);
+            throw new ZarroError(`The coverage report to generate from (${path.resolve(coverageXml)}, from COVERAGE_XML) does not exist. ` +
+                `Run the cover-dotnet task first.`);
         }
         const inclusions = env.resolveArray("COVERAGE_INCLUDE");
         const exclusions = env

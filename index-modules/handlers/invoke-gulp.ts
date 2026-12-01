@@ -26,13 +26,21 @@
     return generateFullGulpCliPathFor(binDir);
   }
 
+  function unableToFindGulp(detail: string) {
+    return new ZarroError(
+      `Unable to find gulp. It is a dependency of zarro, so it should have been installed with it, but it can't be ` +
+      `resolved from ${ projectDir }, it isn't on your PATH, and ${ detail }. ` +
+      `Try reinstalling your project's dependencies (npm install).`
+    );
+  }
+
   async function validate(nodeModulesDir: string, nodeBinDir: string) {
     const nodeModulesDirName = path.basename(nodeModulesDir);
     if (nodeModulesDirName !== "node_modules") {
-      throw new ZarroError(`Expected ${nodeModulesDir} to be a node_modules folder`);
+      throw unableToFindGulp(`${ nodeModulesDir }, where I would look for .bin, is not a node_modules folder`);
     }
     if (!(await isDir(nodeBinDir))) {
-      throw new ZarroError(`node_modules bin dir not found at ${nodeBinDir}`);
+      throw unableToFindGulp(`there is no ${ nodeBinDir } folder to look in`);
     }
   }
 

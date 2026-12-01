@@ -7,7 +7,8 @@
     gulp.task("release-npm", ["increment-package-json-version"], async () => {
         const dryRun = env.resolveFlag("DRY_RUN"), git = simpleGit(), version = await readPackageVersion(), isBeta = env.resolveFlag("BETA"), releaseTag = env.resolve("TAG"), tag = `v${version}`, gitInfo = await readGitInfo();
         if (version === undefined) {
-            throw new ZarroError(`unable to read version from package.json`);
+            throw new ZarroError(`The package.json at ${require("path").resolve("package.json")} has no version, ` +
+                `so there is nothing to release: add a "version" to it.`);
         }
         try {
             if (gitInfo.isGitRepository) {

@@ -23,7 +23,13 @@ import {readTextFile} from "yafs";
     }
     const metadata = doc.package.metadata;
     if (!Array.isArray(metadata)) {
-      throw new Error(`metadata is not an array ):`);
+      const source = isFile
+        ? `'${ fileOrXml }'`
+        : "the xml provided";
+      throw new ZarroError(
+        `Unable to update the version in ${ source }: its <metadata> element isn't in the form ` +
+        `a package.nuspec has (a single <metadata> holding <id>, <version> and so on)`
+      );
     }
     for (let m of metadata) {
       if (Array.isArray(m.version)) {
