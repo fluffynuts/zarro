@@ -1,13 +1,14 @@
 (function () {
   const
     os = require("os"),
-    { fileExistsSync, readTextFileSync } = require("yafs"),
+    { fileExistsSync } = require("yafs"),
     requireModule = require("../../gulp-tasks/modules/require-module") as (<T>(mod: string) => T),
     chalk = requireModule<AnsiColors>("ansi-colors"),
     quoteIfRequired = requireModule<QuoteIfRequired>("quote-if-required"),
     which = require("which"),
     { splitPath } = requireModule<PathUtils>("path-utils"),
     path = require("path"),
+    findPackageRoot = require("../find-package-root") as (startFile: string, packageName: string) => { dir: string, pkg: PackageIndex },
     isFile = require("../is-file"),
     isDir = require("../is-dir"),
     debug = require("debug")("zarro::invoke-gulp"),
@@ -68,40 +69,11 @@
     return generateFullGulpCliPathFor(binDir);
   }
 
-  function findPkgRoot(startFile: string, pkgName: string): { dir: string, pkg: PackageIndex } {
-    let dir = path.dirname(startFile);
-    while (true) {
-      const test = path.join(dir, "package.json")
-      if (fileExistsSync(test)) {
-        try {
-          const pkg = JSON.parse(
-            readTextFileSync(
-              test
-            )
-          );
-          if (pkg.name === pkgName) {
-            return {
-              dir,
-              pkg
-            }
-          }
-
-        } catch (e) {
-          // ignore
-        }
-        const parent = path.dirname(dir);
-        if (parent === dir) {
-          throw new Error(`Could not find ${pkgName}'s package.json`);
-        }
-      }
-    }
-  }
-
   async function findGulp() {
     try {
       const
         gulpEntry = require.resolve("gulp"),
-        { dir: gulpDir, pkg } = findPkgRoot(gulpEntry, "gulp"),
+        { dir: gulpDir, pkg } = findPackageRoot(gulpEntry, "gulp"),
         binRel = typeof pkg.bin === "string" ? pkg.bin : pkg.bin?.gulp,
         gulpBin = path.resolve(gulpDir, binRel);
       if (fileExistsSync(gulpBin)) {
