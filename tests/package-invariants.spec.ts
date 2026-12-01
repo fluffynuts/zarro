@@ -62,6 +62,19 @@ describe(`package.json invariants`, () => {
       .toEqual([]);
   });
 
+  it.each([ "cross-env", "npm-run-all2" ])(`should keep %p to its own scripts: a consumer never gets its binaries from zarro, so it should not be installed for them`, (name: string) => {
+    // Arrange
+    // Act
+    const
+      asDependency = Object.keys(pkg.dependencies || {}).includes(name),
+      asDevDependency = Object.keys(pkg.devDependencies || {}).includes(name);
+    // Assert
+    expect(asDependency)
+      .toBeFalse();
+    expect(asDevDependency)
+      .toBeTrue();
+  });
+
   it(`should declare the vinyl types it uses, rather than lean on @types/gulp (which describes gulp 4)`, () => {
     // Arrange
     // Act

@@ -11,24 +11,17 @@ Some gulp tasks and utilities for building and testing .net and Javascript proje
 
 ## How to use this?
 
-This is a starting-point which you can use (and track) to get gulp building your project fairly painlessly.
-Here's what you do:
+These tasks now ship as part of the `zarro` npm package, which runs gulp for you and provides it:
+install `zarro` as a dev dependency of your project and run `npx zarro {taskname}`. See the README at the root of
+this repository.
 
-1. add this repo as a submodule of your repo, at the root level
-2. copy `start/gulpfile.js` to the root of your repo
-3. run `node gulpfile.js` in the root of your repo. This should guide you through:
-    - initializing a `package.json` with your repo's details
-    - installing the node modules required by `gulp-tasks` to run
-    - setting up two npm scripts:
-      - `gulp` which can be used to run gulp commands without a globally-installed gulp. Simply do something like `npm run gulp {taskname}`
-      - `test` which will run the `test-dotnet` task from `gulp-tasks`
-4. if you know some gulp, you may augment tasks by creating new tasks in the `local-tasks` folder parallel to the `gulp-tasks` folder
-5. override provided tasks by copying them to the `local-tasks` folder
-    - edit them to your heart's content: you only have to edit the ones you want to change.
-6. First time: run `npm install` to install required modules
-7. Either:
-    - run `node node_modules/gulp/bin/gulp.js` OR
-    - install gulp globally with `npm install -g gulp` and then run `gulp`
+(This folder used to be a starter-pack which you added to your repo as a git submodule, with a `gulpfile.js` which
+set up your `package.json`. That is no longer the way in, and that bootstrapping has been removed.)
+
+To extend or override tasks:
+- add new tasks in a `local-tasks` folder parallel to the `gulp-tasks` folder
+- override provided tasks by copying them to the `local-tasks` folder, and edit them to your heart's content: you only
+  have to edit the ones you want to change.
 
 ## Assumptions
 1. You're using MSBuild to build your stuff and Visual Studio for development (at least somewhere, so you get .sln files)
