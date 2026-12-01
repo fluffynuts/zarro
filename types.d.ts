@@ -222,6 +222,58 @@ declare global {
     series(...tasks: string[]): (fn: Function) => void;
   }
 
+  interface NugetSourceResolveOptions {
+    startFolder?: string;
+    userConfigFolders?: string[];
+  }
+
+  interface NugetSourcesModule {
+    defaultNugetSourceUrl: string;
+    resolveNugetSourceUrl(nameOrUrl?: string, options?: NugetSourceResolveOptions): Promise<string>;
+  }
+
+  interface NugetPackageIdentifier {
+    packageId: string;
+    version?: string;
+  }
+
+  interface NugetPackageInfo {
+    id: string;
+    currentVersion: string;
+    version: string;
+    description?: string;
+    summary?: string;
+    title?: string;
+    iconUrl?: string;
+    licenseUrl?: string;
+    projectUrl?: string;
+    tags?: string[];
+    authors?: string[];
+    totalDownloads?: number;
+    downloads?: number;
+    verified?: boolean;
+    indexUrl: string;
+  }
+
+  interface NugetDownloadOptions extends NugetPackageIdentifier {
+    output?: string;
+  }
+
+  interface NugetDownloadResult extends NugetPackageInfo {
+    fullName: string;
+    fullPath: string;
+  }
+
+  interface NugetClientApi {
+    findPackage(identifier: NugetPackageIdentifier): Promise<NugetPackageInfo | undefined>;
+    downloadPackage(options: NugetDownloadOptions): Promise<NugetDownloadResult>;
+  }
+
+  interface NugetClientModule {
+    NugetClient: new (source?: string, options?: NugetSourceResolveOptions) => NugetClientApi;
+    extractNupkg(nupkg: Buffer, targetFolder: string): Promise<void>;
+  }
+
   type RunSequence = (...args: (string | Function)[]) => void;
   interface DebugFilesOptions {
     title: string;

@@ -96,12 +96,12 @@
             return doInstallViaNugetExe(toolsFolder, requiredTools);
         }
         else {
-            debug(`using node-nuget-client for tool installation`);
-            return doInstallViaNodeNugetClient(toolsFolder, requiredTools);
+            debug(`using zarro's own nuget client for tool installation`);
+            return doInstallViaNugetClient(toolsFolder, requiredTools);
         }
     }
-    async function doInstallViaNodeNugetClient(toolsFolder, requiredTools) {
-        const { ExecStepContext } = require("exec-step"), ctx = new ExecStepContext(), { NugetClient } = require("node-nuget-client");
+    async function doInstallViaNugetClient(toolsFolder, requiredTools) {
+        const { ExecStepContext } = require("exec-step"), ctx = new ExecStepContext(), { NugetClient } = requireModule("nuget-client");
         for (const tool of requiredTools) {
             await ctx.exec(`Installing local tool: ${tool}`, async () => {
                 const spec = tool.includes("/")
