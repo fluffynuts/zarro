@@ -23,10 +23,6 @@
             .reduce((acc, cur) => acc.concat(cur ? ["-source", cur] : []), []);
     }
     function generateNugetInstallArgsFor(toolSpec, outputDirectory) {
-        // only a shell needs the quotes: without one, they would reach nuget as part of the path
-        const isWindows = requireModule("is-windows"), quoteIfRequired = isWindows()
-            ? requireModule("quote-if-required")
-            : (s) => s;
         // accept a tool package in the formats:
         // packagename (eg 'nunit')
         //  - retrieves the package according to the system config (original & default behavior)
@@ -37,7 +33,7 @@
         const parts = toolSpec.split("/");
         const toolPackage = parts.splice(parts.length - 1);
         return [
-            "install", toolPackage[0], "-OutputDirectory", quoteIfRequired(outputDirectory)
+            "install", toolPackage[0], "-OutputDirectory", outputDirectory
         ].concat(generateNugetSourcesOptions(parts[0]));
     }
     const inProgress = {};

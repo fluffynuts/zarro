@@ -5,8 +5,6 @@
         const diffLine = `${main}...${branched}`;
         debug(`performing commit diff: ${diffLine}`);
         const raw = await exec("git", ["rev-list", "--left-right", "--count", diffLine], {
-            // git is a real executable, and the branch names in diffLine can hold characters a shell would act on
-            shell: false,
             suppressOutput: true,
             timeout: env.resolveNumber("GIT_VERIFY_TIMEOUT")
         }), lines = raw.trim().split("\n")

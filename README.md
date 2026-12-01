@@ -123,6 +123,10 @@ doesn't want to move yet. What changes:
       it made, and the failure summary no longer suggests setting `BUILD_RETRIES` after you already did;
     - `start-dev-smtp-server` opens its web interface on Windows;
     - the `verify-exe` module is gone (it was unused, and required a package which doesn't exist);
+    - zarro's `exec` module no longer runs what it starts through a shell (node warns about that, as it concatenates
+      the arguments without escaping them, which is how a branch name or a path can be made to run something). If
+      a task of yours relies on the shell, eg for quoting, globbing or pipes, ask for it with `{ shell: true }` in the
+      options (and then do your own escaping);
     - errors are printed in bright red;
     - if you use zarro's `test-zarro` helper to test your project against a zarro version, it now fails when
       one of its tasks fails (it used to log the failure and carry on), and honours `TEST_ZARRO_PACKAGE`, an npm

@@ -126,9 +126,28 @@ describe(`exec`, () => {
   });
 
   // Without a shell, the arguments reach the program exactly as given. With one, node concatenates them into a command
-  // line (and warns, DEP0190, because that is how arguments get mis-parsed, or injected into). Windows still uses the
-  // shell, until the .cmd handling (npm is one) has been checked there without it.
-  const withoutShell = process.platform === "win32" ? it.skip : it;
+  // line (and warns, DEP0190, because that is how arguments get mis-parsed, or injected into).
+  const withoutShell = it;
+
+  // On Windows, .cmd files (npm is one) are run through `cmd /c`, which is still no shell: that part can only be
+  // seen on Windows. What can be seen anywhere is that exec doesn't choose a shell there.
+  it(`should pass arguments untouched when it thinks it is on Windows too`, async () => {
+    // Arrange
+    const
+      awkward = [ "a b", "c;d", "$HOME", "'quoted'", "\"double\"", "*", "e && f" ],
+      script = "console.log(JSON.stringify(process.argv.slice(1)))";
+    let execAsOnWindows: Exec | undefined;
+    jest.isolateModules(() => {
+      jest.doMock(require("path").resolve("gulp-tasks/modules/is-windows"), () => () => true);
+      execAsOnWindows = require("../../../gulp-tasks/modules/exec") as Exec;
+    });
+    jest.dontMock(require("path").resolve("gulp-tasks/modules/is-windows"));
+    // Act
+    const result = await execAsOnWindows!("node", [ "-e", script, ...awkward ]);
+    // Assert
+    expect(JSON.parse(result.trim()))
+      .toEqual(awkward);
+  });
 
   withoutShell(`should pass arguments to the program untouched, whatever is in them`, async () => {
     // Arrange

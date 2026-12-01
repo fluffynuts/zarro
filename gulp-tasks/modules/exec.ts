@@ -17,10 +17,10 @@
   function makeDefaultOptions() {
     return {
       cwd: process.cwd(),
-      // a shell concatenates the arguments into a command line without escaping them: node warns about it (DEP0190)
-      // and it is how arguments get mis-parsed. Windows keeps the shell until running .cmd files (npm) without one
-      // has been checked there.
-      shell: isWindows(),
+      // No shell, on any platform: a shell concatenates the arguments into a command line without escaping them (node
+      // warns about it, DEP0190), which is how arguments get mis-parsed, and how a branch name or a path can be made to
+      // run something. Running .cmd files (npm is one) on Windows goes through `cmd /c` below, which is no shell either.
+      shell: false,
       suppressOutput: true
     };
   }

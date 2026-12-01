@@ -122,9 +122,9 @@ describe(`read-git-commit-delta-count`, () => {
     expectQuiet();
   });
 
-  // On Windows exec still defaults to using a shell, where the characters git allows in a branch name (& | ; ( ) < > $ %
-  // and more) mean something. Git is a real executable, so it never needs one.
-  describe(`when exec would use a shell by default (as on Windows)`, () => {
+  // The characters git allows in a branch name (& | ; ( ) < > $ % and more) mean something to a shell, and git is a real
+  // executable, which never needs one: not on Linux, and not on Windows either (which exec used to give one to)
+  describe(`when exec thinks it is on Windows`, () => {
     function sutWithShellByDefault(): ReadGitCommitDeltaCount {
       let result: ReadGitCommitDeltaCount | undefined;
       jest.isolateModules(() => {
