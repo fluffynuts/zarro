@@ -61,6 +61,21 @@ describe(`package.json invariants`, () => {
         expect(typesMajor)
             .toEqual(floor);
     });
+    it(`should only depend on packages which run on the oldest node it supports`, () => {
+        // Arrange
+        const floor = semver.minVersion(pkg.engines.node).version, offending = Object.keys(pkg.dependencies || {})
+            .map(name => {
+            var _a;
+            const installed = JSON.parse(read(path.join("node_modules", name, "package.json"))), range = (_a = installed.engines) === null || _a === void 0 ? void 0 : _a.node;
+            return { name, version: installed.version, range };
+        })
+            .filter(d => d.range !== undefined && !semver.satisfies(floor, d.range))
+            .map(d => `${d.name}@${d.version} needs node ${d.range}`);
+        // Act
+        // Assert
+        expect(offending)
+            .toEqual([]);
+    });
     it(`should declare the vinyl types it uses, rather than lean on @types/gulp (which describes gulp 4)`, () => {
         // Arrange
         // Act

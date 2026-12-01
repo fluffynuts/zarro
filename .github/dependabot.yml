@@ -18,3 +18,7 @@ updates:
       # that node 22 lacks; tests/package-invariants.spec.ts ties the two together
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # which 7 needs node ^22.22.2, above the 22.12 zarro supports; tests/package-invariants.spec.ts checks
+      # that every dependency runs on our engines floor
+      - dependency-name: "which"
+        versions: [">=7"]
