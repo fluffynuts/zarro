@@ -35,8 +35,12 @@ Object.defineProperty(exports, "__esModule", { value: true });
             this._threshold = INFO;
             this._timestamp = true;
             this._outputDisabled = false;
-            const logLevel = (process.env.LOG_LEVEL || "").toUpperCase();
-            this.setThreshold(levels[logLevel] || INFO);
+            const requested = process.env.LOG_LEVEL || "";
+            const known = levels[requested.toUpperCase()];
+            if (requested !== "" && known === undefined) {
+                gutil.log.warn(`LOG_LEVEL '${requested}' is not a known log level: using INFO. Use one of ${Object.keys(levels).join(", ")}`);
+            }
+            this.setThreshold(known || INFO);
         }
         get outputDisabled() {
             return this._outputDisabled;
