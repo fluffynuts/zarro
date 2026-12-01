@@ -40,6 +40,6 @@
         return (raw || "").split("\n");
     }
     async function git(...args) {
-        return exec("git", args, { suppressOutput: true, mergeIo: true, timeout: 5000 });
+        return exec("git", args, { shell: false, suppressOutput: true, mergeIo: true, timeout: 5000 });
     }
 })();

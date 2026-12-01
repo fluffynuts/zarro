@@ -64,7 +64,7 @@
   }
 
   async function git(...args: string[]) {
-    return exec("git", args, { suppressOutput: true, mergeIo: true, timeout: 5000 });
+    return exec("git", args, { shell: false, suppressOutput: true, mergeIo: true, timeout: 5000 });
   }
 
 })();
