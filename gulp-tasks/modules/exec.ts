@@ -17,7 +17,10 @@
   function makeDefaultOptions() {
     return {
       cwd: process.cwd(),
-      shell: true,
+      // a shell concatenates the arguments into a command line without escaping them: node warns about it (DEP0190)
+      // and it is how arguments get mis-parsed. Windows keeps the shell until running .cmd files (npm) without one
+      // has been checked there.
+      shell: isWindows(),
       suppressOutput: true
     };
   }
@@ -180,7 +183,9 @@
   ): Promise<string> {
     args = args || [];
     opts = Object.assign({}, makeDefaultOptions(), opts);
-    cmd = quoteIfRequired(cmd);
+    if (opts.shell) {
+      cmd = quoteIfRequired(cmd);
+    }
     if ((exec as any).alwaysSuppressOutput) {
       opts.suppressOutput = true;
     }

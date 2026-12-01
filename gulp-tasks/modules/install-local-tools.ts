@@ -49,7 +49,12 @@
       toolSpec: string,
       outputDirectory: string
     ): string[] {
-      const quoteIfRequired = requireModule<QuoteIfRequired>("quote-if-required");
+      // only a shell needs the quotes: without one, they would reach nuget as part of the path
+      const
+        isWindows = requireModule<IsWindows>("is-windows"),
+        quoteIfRequired = isWindows()
+          ? requireModule<QuoteIfRequired>("quote-if-required")
+          : (s: string) => s;
       // accept a tool package in the formats:
       // packagename (eg 'nunit')
       //  - retrieves the package according to the system config (original & default behavior)

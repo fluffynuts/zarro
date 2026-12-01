@@ -1,6 +1,5 @@
 (function() {
   const
-    os = require("os"),
     chalk = requireModule<AnsiColors>("ansi-colors"),
     { simpleGit } = require("simple-git"),
     readGitRemote = requireModule<ReadGitRemote>("read-git-remote"),
@@ -58,11 +57,7 @@
     if (!spec) {
       spec = "*";
     }
-    const quotedSpec = os.platform() === "win32"
-      ? spec // cmd is too dumb to expand * itself and git on windows gets the surrounding '' too, breaking the required logic
-      : `'${ spec }'` // !win32 shells will not pass in the '', but, without it, attempt to expand the spec )':
-
-    const raw = await git("--no-pager", "branch", "-a", "--list", quotedSpec);
+    const raw = await git("--no-pager", "branch", "-a", "--list", spec);
     return (
       raw || ""
     ).split("\n");
