@@ -80,7 +80,7 @@
     "semver": "^7.5.4",
     "simple-git": "^4.1.0",
     "system-wrapper": "^1.8.0",
-    "tar": "^7.5.24",
+    "tar": "^8.0.5",
     "through2": "^4.0.2",
     "undertaker-forward-reference": "^2.0.0",
     "unfetch": "^5.0.0",
