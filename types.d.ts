@@ -274,6 +274,10 @@ declare global {
     extractNupkg(nupkg: Buffer, targetFolder: string): Promise<void>;
   }
 
+  interface CmdCommandLineModule {
+    commandLineFor(cmd: string, args: string[]): string;
+  }
+
   type RunSequence = (...args: (string | Function)[]) => void;
   interface DebugFilesOptions {
     title: string;

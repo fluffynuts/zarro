@@ -126,7 +126,9 @@ doesn't want to move yet. What changes:
     - zarro's `exec` module no longer runs what it starts through a shell (node warns about that, as it concatenates
       the arguments without escaping them, which is how a branch name or a path can be made to run something). If
       a task of yours relies on the shell, eg for quoting, globbing or pipes, ask for it with `{ shell: true }` in the
-      options (and then do your own escaping);
+      options (and then do your own escaping). The exception is on Windows, where only `cmd.exe` can run a batch file
+      (a `.cmd`, such as `npm`) and it does parse the command line: zarro quotes every argument it gives such a file,
+      and refuses one which can't be quoted safely (with a `%`, a `"` or a line break in it);
     - errors are printed in bright red;
     - if you use zarro's `test-zarro` helper to test your project against a zarro version, it now fails when
       one of its tasks fails (it used to log the failure and carry on), and honours `TEST_ZARRO_PACKAGE`, an npm

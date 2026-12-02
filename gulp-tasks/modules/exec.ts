@@ -12,14 +12,17 @@
     system = require("system-wrapper"),
     debug = requireModule<DebugFactory>("debug")(__filename),
     which = requireModule<Which>("which"),
-    ZarroError = requireModule<ZarroError>("zarro-error");
+    ZarroError = requireModule<ZarroError>("zarro-error"),
+    { commandLineFor } = requireModule<CmdCommandLineModule>("cmd-command-line");
 
   function makeDefaultOptions() {
     return {
       cwd: process.cwd(),
       // No shell, on any platform: a shell concatenates the arguments into a command line without escaping them (node
       // warns about it, DEP0190), which is how arguments get mis-parsed, and how a branch name or a path can be made to
-      // run something. Running .cmd files (npm is one) on Windows goes through `cmd /c` below, which is no shell either.
+      // run something. Batch files (.cmd, npm is one) are the exception which can't be avoided on Windows: only cmd.exe
+      // runs them, and it parses the command line, so runBatchFile builds that line itself with every argument quoted
+      // (and refuses those which can't be quoted safely).
       shell: false,
       suppressOutput: true
     };
@@ -78,10 +81,12 @@
     opts: SystemOptions,
     handlers?: IoHandlers
   ): Promise<string> {
+    // `/d /s /c "<line>"` is how node itself runs a command line through cmd; the line is built (and its arguments
+    // quoted) by commandLineFor, so it has to reach cmd exactly as built
     return doSystem(
       "cmd",
-      [ "/c", cmd ].concat(args),
-      opts,
+      [ "/d", "/s", "/c", `"${ commandLineFor(cmd, args) }"` ],
+      { ...opts, windowsVerbatimArguments: true },
       handlers
     )
   }
