@@ -16,6 +16,9 @@ const
   } = require("yafs"),
   log = require("./gulp-tasks/modules/log"),
   path = require("path"),
+  fs = require("fs"),
+  os = require("os"),
+  execFile = require("util").promisify(require("child_process").execFile),
   debug = require("debug")("zarro::main"),
   ZarroError = require("./gulp-tasks/modules/zarro-error"),
   gatherArgs = require("./index-modules/gather-args"),
@@ -121,10 +124,9 @@ async function transpileTypeScriptFiles(
     return;
   }
 
-  const {
-    transpileModule,
-    ModuleKind
-  } = loadTypeScript(toTranspile);
+  const
+    { typescript, folder } = loadTypeScript(toTranspile),
+    transpile = makeTranspiler(typescript, folder);
 
   try {
     const
@@ -155,17 +157,7 @@ async function transpileTypeScriptFiles(
       }
       await ctx.exec(
         `transpiling ${src}`,
-        async () => {
-          const contents = await readTextFile(src);
-          const transpiled = transpileModule(contents, {
-            compilerOptions: {
-              esModuleInterop: true,
-              module: ModuleKind.CommonJS,
-              target: "es2017"
-            }
-          }).outputText;
-          await writeTextFile(output, transpiled);
-        }
+        () => transpile(src, output)
       );
     }
   } catch (e) {
@@ -185,8 +177,13 @@ async function transpileTasksUnder(folder) {
 // project's to choose. It is looked for from the project first, so that it is the project's, and so that package
 // managers which keep a package's own dependencies apart from the project's still find it.
 function loadTypeScript(toTranspile) {
+  const paths = [ process.cwd(), __dirname ];
   try {
-    return require(require.resolve("typescript", { paths: [ process.cwd(), __dirname ] }));
+    const typescript = require(require.resolve("typescript", { paths }));
+    return {
+      typescript,
+      folder: path.dirname(require.resolve("typescript/package.json", { paths }))
+    };
   } catch (e) {
     if (e.code !== "MODULE_NOT_FOUND") {
       throw e;
@@ -199,6 +196,67 @@ function loadTypeScript(toTranspile) {
       `install one in your project (eg: npm install --save-dev typescript) and run zarro again.`
     );
     process.exit(2);
+  }
+}
+
+// Where the typescript has transpileModule, that is used. TypeScript 7 and later is a native compiler without an
+// api to call in-process, but its tsc is fast when it doesn't type-check, so that is run instead.
+function makeTranspiler(typescript, folder) {
+  if (typeof typescript.transpileModule === "function") {
+    return async (src, output) => {
+      const transpiled = typescript.transpileModule(await readTextFile(src), {
+        compilerOptions: {
+          esModuleInterop: true,
+          module: typescript.ModuleKind.CommonJS,
+          target: "es2017"
+        }
+      }).outputText;
+      await writeTextFile(output, transpiled);
+    };
+  }
+  const tsc = findTsc(folder);
+  if (!tsc) {
+    console.error(
+      `The typescript of this project (${typescript.version}) can't be used to transpile: ` +
+      `it has no transpileModule, and no tsc to run instead.`
+    );
+    process.exit(2);
+  }
+  return async (src, output) => {
+    const outDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "zarro-tsc-"));
+    try {
+      // --ignoreConfig: tsc refuses to take files from the command line when a tsconfig.json is there
+      await execFile(process.execPath, [
+        tsc,
+        "--noCheck", "--ignoreConfig",
+        "--module", "commonjs", "--target", "es2017", "--esModuleInterop", "--skipLibCheck",
+        "--outDir", outDir, "--rootDir", path.dirname(src),
+        src
+      ]).catch(e => {
+        throw new Error(`tsc could not transpile ${src}:\n${`${e.stdout || ""}${e.stderr || ""}`.trim() || e.message}`);
+      });
+      await writeTextFile(output, await readTextFile(path.join(outDir, path.basename(src).replace(/\.ts$/, ".js"))));
+    } finally {
+      await fs.promises.rm(outDir, { recursive: true, force: true });
+    }
+  };
+}
+
+function findTsc(folder) {
+  try {
+    const
+      manifest = JSON.parse(fs.readFileSync(path.join(folder, "package.json"), "utf8")),
+      relative = typeof manifest.bin === "string"
+        ? manifest.bin
+        : (manifest.bin || {}).tsc,
+      full = relative
+        ? path.join(folder, relative)
+        : undefined;
+    return full && fs.existsSync(full)
+      ? full
+      : undefined;
+  } catch (e) {
+    return undefined;
   }
 }
 

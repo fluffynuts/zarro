@@ -298,7 +298,9 @@ in the root of your repo, for extra tasks that you can access from your npm scri
 Tasks can be written in JavaScript or TypeScript. Zarro transpiles TypeScript tasks on the fly, but it
 doesn't bring TypeScript with it: the version is yours to choose, and it's never overridden by one of
 zarro's. If you have TypeScript tasks, install it in your project (`npm install --save-dev typescript`);
-if it's needed and can't be found, zarro stops and says so, listing the files.
+if it's needed and can't be found, zarro stops and says so, listing the files. It transpiles without
+type-checking (the type checking is for your editor and your own build), using `transpileModule` where your
+TypeScript has one, and its `tsc` (TypeScript 7 and later, which is native and has no such api) where it doesn't.
 
 These can be brand-new functionality you'd like to add to your repo's build system,
 or you can _override existing tasks_, if they don't suit you. For example, if the `pack`
