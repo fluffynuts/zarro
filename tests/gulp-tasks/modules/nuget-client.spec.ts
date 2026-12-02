@@ -16,15 +16,28 @@ describe(`nuget-client`, () => {
     await Sandbox.destroyAll();
   });
 
-  describe(`extracting a package`, () => {
-    function nupkgWith(entries: Record<string, string>): Buffer {
-      const zip = new AdmZip();
-      for (const [ name, contents ] of Object.entries(entries)) {
-        zip.addFile(name, Buffer.from(contents));
-      }
-      return zip.toBuffer();
+  function nupkgWith(entries: Record<string, string>): Buffer {
+    const zip = new AdmZip();
+    for (const [ name, contents ] of Object.entries(entries)) {
+      zip.addFile(name, Buffer.from(contents));
     }
+    return zip.toBuffer();
+  }
 
+  // adm-zip tidies up a name like ../x when one is added, so a hostile archive is made by changing the name, which is in the
+  // archive twice (local header and central directory), to one of the same length
+  function nupkgWithHostileEntry(): Buffer {
+    const
+      buffer = nupkgWith({ "xx/escaped.txt": "gotcha" }),
+      from = Buffer.from("xx/escaped.txt"),
+      to = Buffer.from("../escaped.txt");
+    for (let at = buffer.indexOf(from); at >= 0; at = buffer.indexOf(from, at + from.length)) {
+      to.copy(buffer, at);
+    }
+    return buffer;
+  }
+
+  describe(`extracting a package`, () => {
     it(`should write every file, creating folders as required`, async () => {
       // Arrange
       const
@@ -45,19 +58,6 @@ describe(`nuget-client`, () => {
         .toEqual("read me");
     });
 
-    // adm-zip tidies up a name like ../x when one is added, so a hostile archive is made by changing the name, which is in the
-    // archive twice (local header and central directory), to one of the same length
-    function nupkgWithHostileEntry(): Buffer {
-      const
-        buffer = nupkgWith({ "xx/escaped.txt": "gotcha" }),
-        from = Buffer.from("xx/escaped.txt"),
-        to = Buffer.from("../escaped.txt");
-      for (let at = buffer.indexOf(from); at >= 0; at = buffer.indexOf(from, at + from.length)) {
-        to.copy(buffer, at);
-      }
-      return buffer;
-    }
-
     it(`should refuse an entry which would be written outside the target folder, and write nothing`, async () => {
       // Arrange
       const sandbox = await Sandbox.create();
@@ -70,6 +70,239 @@ describe(`nuget-client`, () => {
         .toEqual(`Refusing to extract '../escaped.txt': it would be written outside ${ sandbox.fullPathFor("out") }`);
       expect(await sandbox.fileExists("escaped.txt"))
         .toBeFalse();
+    });
+  });
+
+  // A NuGet source made up of what `fetch` is told to answer, so what happens when it is slow, down or has no such
+  // version can be seen without a network.
+  describe(`against a source made up for the test`, () => {
+    let fetchSpy: jest.SpyInstance | undefined;
+    let sourceCount = 0;
+
+    afterEach(() => {
+      fetchSpy?.mockRestore();
+    });
+
+    interface FakeSource {
+      url: string;
+      requested: string[];
+    }
+
+    function json(body: unknown, status = 200, statusText = "OK") {
+      return new Response(JSON.stringify(body), { status, statusText, headers: { "content-type": "application/json" } });
+    }
+
+    function fakeSource(options: {
+      versions?: string[],
+      packageId?: string,
+      nupkg?: Buffer,
+      nupkgStatus?: number,
+      indexStatus?: number,
+      hangOn?: "index" | "search" | "registration" | "package"
+    } = {}): FakeSource {
+      // a url of its own each time: the client remembers where the search service of a source is
+      const
+        host = `https://source-${ ++sourceCount }.example`,
+        packageId = options.packageId ?? "Fake.Pkg",
+        versions = options.versions ?? [ "3.22.0" ],
+        requested = [] as string[],
+        hang = (init?: RequestInit) => new Promise<Response>((_, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+        });
+      fetchSpy = jest.spyOn(globalThis, "fetch").mockImplementation(async (input: any, init?: RequestInit) => {
+        const url = `${ input }`;
+        requested.push(url);
+        if (url === `${ host }/v3/index.json`) {
+          return options.hangOn === "index"
+            ? hang(init)
+            : options.indexStatus
+              ? json({}, options.indexStatus, "Not Found")
+              : json({ version: "3.0.0", resources: [ { "@id": `${ host }/search`, "@type": "SearchQueryService" } ] });
+        }
+        if (url.startsWith(`${ host }/search?`)) {
+          return options.hangOn === "search"
+            ? hang(init)
+            : json({
+              data: [ {
+                id: packageId,
+                version: versions.filter(v => !v.includes("-")).slice(-1)[0] ?? versions[0],
+                versions: versions.map(v => ({ version: v, downloads: 1, "@id": `${ host }/registration/${ v }.json` }))
+              } ]
+            });
+        }
+        if (url.startsWith(`${ host }/registration/`)) {
+          return options.hangOn === "registration"
+            ? hang(init)
+            : json({ packageContent: `${ host }/package/${ url.split("/").pop()!.replace(/\.json$/, "") }.nupkg` });
+        }
+        if (url.startsWith(`${ host }/package/`)) {
+          if (options.hangOn === "package") {
+            return hang(init);
+          }
+          return options.nupkgStatus
+            ? new Response("nope", { status: options.nupkgStatus, statusText: "Server Error" })
+            : new Response(new Uint8Array(options.nupkg ?? nupkgWith({ "pkg.nuspec": "<package />", "tools/tool.dll": "dll" })));
+        }
+        return new Response("not found", { status: 404, statusText: "Not Found" });
+      });
+      return { url: `${ host }/v3/index.json`, requested };
+    }
+
+    it.each([
+      [ "the NuGet service index", "index" ],
+      [ "the NuGet search results", "search" ],
+      [ "the package registration", "registration" ],
+      [ "the package", "package" ]
+    ] as [ string, "index" | "search" | "registration" | "package" ][])(
+      `should say which request timed out, rather than wait for ever: %s`,
+      async (what: string, stage: "index" | "search" | "registration" | "package") => {
+        // Arrange
+        const
+          sandbox = await Sandbox.create(),
+          source = fakeSource({ hangOn: stage }),
+          sut = new NugetClient(source.url, { timeoutMs: 50 });
+        // Act
+        const error = await sut.downloadPackage({ packageId: "Fake.Pkg", output: sandbox.path }).then(() => undefined, (e: Error) => e);
+        // Assert
+        expect(error?.constructor.name)
+          .toEqual("ZarroError");
+        expect(error?.message)
+          .toMatch(new RegExp(`^Timed out after 0\\.05s reading ${ what } at https://source-\\d+\\.example/`));
+      }
+    );
+
+    it(`should leave what was installed before as it was when the download fails`, async () => {
+      // Arrange
+      const
+        sandbox = await Sandbox.create(),
+        source = fakeSource({ nupkgStatus: 500 }),
+        sut = new NugetClient(source.url);
+      await sandbox.writeFile("Fake.Pkg.3.22.0/tools/tool.dll", "the one which works");
+      // Act
+      const error = await sut.downloadPackage({ packageId: "Fake.Pkg", output: sandbox.path }).then(() => undefined, (e: Error) => e);
+      // Assert
+      expect(error?.message)
+        .toContain("(HTTP 500)");
+      expect(await sandbox.readTextFile("Fake.Pkg.3.22.0/tools/tool.dll"))
+        .toEqual("the one which works");
+    });
+
+    it(`should leave what was installed before as it was when the new package is refused`, async () => {
+      // Arrange
+      const
+        sandbox = await Sandbox.create(),
+        source = fakeSource({ nupkg: nupkgWithHostileEntry() }),
+        sut = new NugetClient(source.url);
+      await sandbox.writeFile("Fake.Pkg.3.22.0/tools/tool.dll", "the one which works");
+      // Act
+      const error = await sut.downloadPackage({ packageId: "Fake.Pkg", output: sandbox.path }).then(() => undefined, (e: Error) => e);
+      // Assert
+      expect(error?.message)
+        .toContain("would be written outside");
+      expect(await sandbox.readTextFile("Fake.Pkg.3.22.0/tools/tool.dll"))
+        .toEqual("the one which works");
+    });
+
+    it(`should leave no half-installed folder behind when the new package is refused`, async () => {
+      // Arrange
+      const
+        sandbox = await Sandbox.create(),
+        source = fakeSource({ nupkg: nupkgWithHostileEntry() }),
+        sut = new NugetClient(source.url);
+      // Act
+      await sut.downloadPackage({ packageId: "Fake.Pkg", output: sandbox.path }).then(() => undefined, () => undefined);
+      // Assert
+      expect(await ls(sandbox.path, { recurse: false, entities: FsEntities.folders, fullPaths: false }))
+        .toEqual([]);
+    });
+
+    it(`should replace what was installed before, once the new package has arrived`, async () => {
+      // Arrange
+      const
+        sandbox = await Sandbox.create(),
+        source = fakeSource(),
+        sut = new NugetClient(source.url);
+      await sandbox.writeFile("Fake.Pkg.3.22.0/stale.txt", "left over");
+      // Act
+      await sut.downloadPackage({ packageId: "Fake.Pkg", output: sandbox.path });
+      // Assert
+      expect(await sandbox.fileExists("Fake.Pkg.3.22.0/stale.txt"))
+        .toBeFalse();
+      expect(await sandbox.readTextFile("Fake.Pkg.3.22.0/tools/tool.dll"))
+        .toEqual("dll");
+    });
+
+    describe(`finding a version`, () => {
+      const searchUrls = (source: FakeSource) => source.requested.filter(u => u.includes("/search?"));
+
+      it.each([
+        [ "3.22", "3.22.0" ],
+        [ "3.22.0.0", "3.22.0" ],
+        [ "03.022.0", "3.22.0" ],
+        [ "2.0.0.1", "2.0.0.1" ],
+        [ "1.0.0-BETA.1", "1.0.0-beta.1" ],
+        [ "1.0.0-beta.1+build.5", "1.0.0-beta.1" ]
+      ])(`should find %p however it is written, as the source spells it (%p)`, async (asked: string, spelling: string) => {
+        // Arrange
+        const
+          source = fakeSource({ versions: [ "3.22.0", "2.0.0.1", "1.0.0-beta.1" ] }),
+          sut = new NugetClient(source.url);
+        // Act
+        const result = await sut.findPackage({ packageId: "Fake.Pkg", version: asked });
+        // Assert
+        expect(result?.version)
+          .toEqual(spelling);
+      });
+
+      it(`should not mistake 2.0.0 for 2.0.0.1`, async () => {
+        // Arrange
+        const
+          source = fakeSource({ versions: [ "2.0.0.1" ] }),
+          sut = new NugetClient(source.url);
+        // Act
+        const result = await sut.findPackage({ packageId: "Fake.Pkg", version: "2.0.0" });
+        // Assert
+        expect(result)
+          .toBeUndefined();
+      });
+
+      it(`should ask for pre-releases to be searched when the version asked for is one`, async () => {
+        // Arrange
+        const
+          source = fakeSource({ versions: [ "1.0.0-beta.1" ] }),
+          sut = new NugetClient(source.url);
+        // Act
+        await sut.findPackage({ packageId: "Fake.Pkg", version: "1.0.0-beta.1" });
+        // Assert
+        expect(searchUrls(source))
+          .toHaveLength(1);
+        expect(searchUrls(source)[0])
+          .toContain("&prerelease=true");
+      });
+
+      it.each([ "3.22.0", undefined ])(`should not search pre-releases when the version asked for (%p) isn't one`, async (asked?: string) => {
+        // Arrange
+        const
+          source = fakeSource({ versions: [ "3.22.0" ] }),
+          sut = new NugetClient(source.url);
+        // Act
+        await sut.findPackage({ packageId: "Fake.Pkg", version: asked });
+        // Assert
+        expect(searchUrls(source)[0])
+          .not.toContain("prerelease");
+      });
+    });
+
+    it(`should say what the source answered when it says no`, async () => {
+      // Arrange
+      const
+        source = fakeSource({ indexStatus: 404 }),
+        sut = new NugetClient(source.url);
+      // Act
+      const error = await sut.findPackage({ packageId: "Fake.Pkg" }).then(() => undefined, (e: Error) => e);
+      // Assert
+      expect(error?.message)
+        .toEqual(`Unable to read the NuGet service index at ${ source.url } (HTTP 404): Not Found`);
     });
   });
 
@@ -107,6 +340,20 @@ describe(`nuget-client`, () => {
         .toEqual(packageId);
       expect(result?.version)
         .toEqual(result?.currentVersion);
+    });
+
+    it(`should find and download a pre-release when asked for that version`, async () => {
+      // Arrange
+      const
+        sandbox = await Sandbox.create(),
+        sut = new NugetClient();
+      // Act
+      const result = await sut.downloadPackage({ packageId, version: "3.12.0-beta1", output: sandbox.path });
+      // Assert
+      expect(result.version)
+        .toEqual("3.12.0-beta1");
+      expect(await sandbox.fileExists(`${ packageId }.3.12.0-beta1/${ packageId }.3.12.0-beta1.nupkg`))
+        .toBeTrue();
     });
 
     it(`should find a package whatever the case of its id`, async () => {

@@ -34,15 +34,14 @@
     ];
   }
 
+  // the spellings NuGet looks for: probed one by one, as listing the folders on the way up (a big temp or source folder, the
+  // root of a drive) to find one file is a lot of reading for nothing
+  const configFileNames = [ "NuGet.Config", "nuget.config", "NuGet.config" ];
+
   function findConfigIn(folder: string): string | undefined {
-    try {
-      const match = fs.readdirSync(folder).find((f: string) => f.toLowerCase() === "nuget.config");
-      return match
-        ? path.join(folder, match)
-        : undefined;
-    } catch (e) {
-      return undefined;
-    }
+    return configFileNames
+      .map(name => path.join(folder, name))
+      .find(candidate => fs.existsSync(candidate));
   }
 
   function foldersFrom(start: string): string[] {

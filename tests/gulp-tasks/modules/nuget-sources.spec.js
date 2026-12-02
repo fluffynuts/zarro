@@ -144,6 +144,23 @@ describe(`nuget-sources`, () => {
             .toEqual(`NuGet source 'mystery' is not defined in any NuGet.Config (looked at: ${path.join(sandbox.path, "nuget.config")}). ` +
             `Add it with: dotnet nuget add source <url> --name mystery`);
     });
+    it(`should look for the three spellings of the config file in each folder, not list the folders`, async () => {
+        // Arrange
+        const sandbox = await filesystem_sandbox_1.Sandbox.create(), listing = jest.spyOn(require("fs"), "readdirSync");
+        await sandbox.writeFile("a/b/NuGet.config", config(["spelled-oddly", "https://odd.example/index.json"]));
+        try {
+            // Act
+            const result = await resolveNugetSourceUrl("spelled-oddly", { startFolder: sandbox.fullPathFor("a/b"), userConfigFolders: [] });
+            // Assert
+            expect(result)
+                .toEqual("https://odd.example/index.json");
+            expect(listing)
+                .not.toHaveBeenCalled();
+        }
+        finally {
+            listing.mockRestore();
+        }
+    });
     it(`should say which config can't be read`, async () => {
         // Arrange
         const sandbox = await filesystem_sandbox_1.Sandbox.create();

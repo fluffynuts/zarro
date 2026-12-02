@@ -2,14 +2,24 @@
 (function () {
     // The part of a NuGet (v3) client which zarro needs: find a package at a source and download it, laid out as
     // <output>/<Id>.<version>/ (the same as nuget.exe's `install`).
-    const path = require("path"), bent = require("bent"), AdmZip = require("adm-zip"), { folderExists, mkdir, rm, writeFile } = require("yafs"), ZarroError = requireModule("zarro-error"), debug = requireModule("debug")(__filename), { resolveNugetSourceUrl } = requireModule("nuget-sources"), getJson = bent("json"), getBuffer = bent("buffer");
+    const path = require("path"), fs = require("fs"), AdmZip = require("adm-zip"), { mkdir, rm, writeFile } = require("yafs"), ZarroError = requireModule("zarro-error"), debug = requireModule("debug")(__filename), { resolveNugetSourceUrl } = requireModule("nuget-sources"), defaultTimeoutMs = 60000;
     const searchUrlCache = new Map();
-    async function fetchFrom(what, url, get) {
+    const readJson = r => r.json(), readBuffer = async (r) => Buffer.from(await r.arrayBuffer());
+    // the timeout covers the body as well as the headers: a source which stalls half way through hangs no one
+    async function fetchFrom(what, url, read, timeoutMs) {
         try {
-            return await get(url);
+            const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+            if (!response.ok) {
+                throw Object.assign(new Error(response.statusText || `status ${response.status}`), { statusCode: response.status });
+            }
+            return await read(response);
         }
         catch (e) {
-            const err = e, status = err.statusCode
+            const err = e;
+            if (err.name === "TimeoutError" || err.name === "AbortError") {
+                throw new ZarroError(`Timed out after ${timeoutMs / 1000}s reading ${what} at ${url}`);
+            }
+            const status = err.statusCode
                 ? ` (HTTP ${err.statusCode})`
                 : "";
             throw new ZarroError(`Unable to read ${what} at ${url}${status}: ${err.message || e}`);
@@ -29,6 +39,25 @@
             ? { packageId: parts.slice(0, parts.length - 3).join("."), version: lastThree.join(".") }
             : { ...identifier };
     }
+    // NuGet's rules for comparing versions: case doesn't matter, build metadata (+x) doesn't count, leading zeros don't
+    // count, and a missing or zero revision is the same as none (3.22 is 3.22.0 is 3.22.0.0)
+    function normaliseVersion(version) {
+        const withoutMetadata = version.trim().split("+")[0], dash = withoutMetadata.indexOf("-"), core = dash < 0
+            ? withoutMetadata
+            : withoutMetadata.slice(0, dash), prerelease = dash < 0
+            ? ""
+            : withoutMetadata.slice(dash + 1).toLowerCase(), numbers = core.split(".").map(p => /^\d+$/.test(p) ? parseInt(p, 10) : NaN);
+        if (numbers.length > 4 || numbers.some(isNaN)) {
+            return version.trim().toLowerCase();
+        }
+        while (numbers.length < 3) {
+            numbers.push(0);
+        }
+        if (numbers.length === 4 && numbers[3] === 0) {
+            numbers.pop();
+        }
+        return `${numbers.join(".")}${prerelease ? `-${prerelease}` : ""}`;
+    }
     // checked before anything is written: a package which tries to write outside the target writes nothing at all
     async function extractNupkg(nupkg, targetFolder) {
         const root = path.resolve(targetFolder), files = new AdmZip(nupkg).getEntries().filter(e => !e.isDirectory), targets = files.map(entry => {
@@ -45,17 +74,21 @@
     }
     class NugetClient {
         constructor(source, options) {
+            var _a;
             this._source = source;
             this._options = options;
+            this._timeoutMs = (_a = options === null || options === void 0 ? void 0 : options.timeoutMs) !== null && _a !== void 0 ? _a : defaultTimeoutMs;
         }
         async findPackage(identifier) {
-            const { packageId, version } = resolvePackageIdentifier(identifier), sourceUrl = await resolveNugetSourceUrl(this._source, this._options), searchUrl = await this.searchUrlFor(sourceUrl), queryUrl = `${searchUrl}?q=${encodeURIComponent(`packageId:${packageId}`)}`;
+            const { packageId, version } = resolvePackageIdentifier(identifier), sourceUrl = await resolveNugetSourceUrl(this._source, this._options), searchUrl = await this.searchUrlFor(sourceUrl), 
+            // pre-releases are left out of a search unless it asks for them
+            asksForPrerelease = !!version && version.includes("-"), queryUrl = `${searchUrl}?q=${encodeURIComponent(`packageId:${packageId}`)}${asksForPrerelease ? "&prerelease=true" : ""}`;
             debug(`looking for ${packageId} ${version !== null && version !== void 0 ? version : "(latest)"} at ${queryUrl}`);
-            const found = await fetchFrom("the NuGet search results", queryUrl, getJson), data = (found.data || []).find((d) => `${d.id}`.toLowerCase() === packageId.toLowerCase());
+            const found = await fetchFrom("the NuGet search results", queryUrl, readJson, this._timeoutMs), data = (found.data || []).find((d) => `${d.id}`.toLowerCase() === packageId.toLowerCase());
             if (!data) {
                 return undefined;
             }
-            const versionData = data.versions.find((v) => v.version === (version !== null && version !== void 0 ? version : data.version));
+            const wanted = normaliseVersion(version !== null && version !== void 0 ? version : data.version), versionData = data.versions.find((v) => normaliseVersion(v.version) === wanted);
             if (!versionData) {
                 return undefined;
             }
@@ -86,15 +119,22 @@
                     : "";
                 throw new ZarroError(`Package '${resolved.packageId}'${versionInfo} was not found at ${sourceUrl}`);
             }
-            const registration = await fetchFrom("the package registration", info.indexUrl, getJson), fullName = `${info.id}.${info.version}`, outDir = path.join((_a = options.output) !== null && _a !== void 0 ? _a : process.cwd(), fullName);
-            if (await folderExists(outDir)) {
-                await rm(outDir);
-            }
-            await mkdir(outDir);
+            const registration = await fetchFrom("the package registration", info.indexUrl, readJson, this._timeoutMs), fullName = `${info.id}.${info.version}`, outDir = path.join((_a = options.output) !== null && _a !== void 0 ? _a : process.cwd(), fullName);
             debug(`downloading ${fullName}`);
-            const nupkg = await fetchFrom("the package", registration.packageContent, getBuffer);
-            await writeFile(path.join(outDir, `${fullName}.nupkg`), nupkg);
-            await extractNupkg(nupkg, outDir);
+            // Fetched, and unpacked beside it, before anything is removed: what was installed before is only replaced by a
+            // package which has arrived whole and been accepted
+            const nupkg = await fetchFrom("the package", registration.packageContent, readBuffer, this._timeoutMs), staging = `${outDir}.downloading`;
+            await rm(staging);
+            await mkdir(staging);
+            try {
+                await writeFile(path.join(staging, `${fullName}.nupkg`), nupkg);
+                await extractNupkg(nupkg, staging);
+                await rm(outDir);
+                await fs.promises.rename(staging, outDir);
+            }
+            finally {
+                await rm(staging);
+            }
             return { ...info, fullName, fullPath: outDir };
         }
         async searchUrlFor(sourceUrl) {
@@ -102,7 +142,7 @@
             if (cached) {
                 return cached;
             }
-            const index = await fetchFrom("the NuGet service index", sourceUrl, getJson), searchService = (index.resources || []).find((r) => r["@type"] === "SearchQueryService");
+            const index = await fetchFrom("the NuGet service index", sourceUrl, readJson, this._timeoutMs), searchService = (index.resources || []).find((r) => r["@type"] === "SearchQueryService");
             if (!searchService) {
                 throw new ZarroError(`The NuGet service index at ${sourceUrl} has no search service: only NuGet v3 sources can be used`);
             }

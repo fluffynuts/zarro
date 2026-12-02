@@ -269,8 +269,13 @@ declare global {
     downloadPackage(options: NugetDownloadOptions): Promise<NugetDownloadResult>;
   }
 
+  interface NugetClientOptions extends NugetSourceResolveOptions {
+    // how long to wait for any one request, in milliseconds
+    timeoutMs?: number;
+  }
+
   interface NugetClientModule {
-    NugetClient: new (source?: string, options?: NugetSourceResolveOptions) => NugetClientApi;
+    NugetClient: new (source?: string, options?: NugetClientOptions) => NugetClientApi;
     extractNupkg(nupkg: Buffer, targetFolder: string): Promise<void>;
   }
 
