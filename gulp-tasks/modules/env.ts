@@ -496,18 +496,19 @@
   function resolveNumber(...names: string[]): number {
     const
       value = resolveInternal(names),
-      asNumber = parseInt(value || "", 10),
       namesToReport = names.join(" or ");
     if (value === undefined || value === "") {
       throw new ZarroError(
         `no value for ${ namesToReport }: it should be a whole number`
       );
     }
-    if (isNaN(asNumber)) {
+    // parseInt takes what it can from the start of a value: 12abc is 12, 1.5 is 1, 0x10 is 0
+    if (!/^-?\d+$/.test(value.trim())) {
       throw new ZarroError(
         `${ namesToReport } should be a whole number, but is '${ value }'`
       );
     }
+    const asNumber = parseInt(value, 10);
     logResolved(names, asNumber);
     return asNumber;
   }

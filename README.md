@@ -121,6 +121,9 @@ doesn't want to move yet. What changes:
       falls back to `INFO` with a warning, rather than silently;
     - when a build, restore or clean fails after retries (`BUILD_RETRIES`), zarro now says how many attempts
       it made, and the failure summary no longer suggests setting `BUILD_RETRIES` after you already did;
+    - a setting which should be a whole number (eg `BUILD_RETRIES`, `BUILD_MAX_CPU_COUNT`, `GIT_FETCH_TIMEOUT`) must
+      be one: `2.5` or `3x` now stop with a message naming the variable, where they used to be cut short to `2` and
+      `3` without a word;
     - `start-dev-smtp-server` opens its web interface on Windows;
     - the `verify-exe` module is gone (it was unused, and required a package which doesn't exist);
     - zarro's `exec` module no longer runs what it starts through a shell (node warns about that, as it concatenates

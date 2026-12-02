@@ -489,6 +489,30 @@ describe(`env`, () => {
             expect(error.message)
                 .toEqual("BAZBUZZ should be a whole number, but is 'wibbly'");
         });
+        it.each(["12abc", "3x", "1.5", "2,5", "0x10", "1e3", "--1", "+5", "12 34", "one"])(`should refuse %j: parseInt would have taken some of it, and the value is not what was written`, async (value) => {
+            // Arrange
+            process.env.WHOLE_NUMBER_VAR = value;
+            // Act
+            const error = captureError(() => env.resolveNumber("WHOLE_NUMBER_VAR"));
+            // Assert
+            expect(error.message)
+                .toEqual(`WHOLE_NUMBER_VAR should be a whole number, but is '${value}'`);
+        });
+        it.each([
+            ["7", 7],
+            ["-3", -3],
+            ["0", 0],
+            [" 4 ", 4],
+            ["007", 7]
+        ])(`should take %j as %p`, async (value, expected) => {
+            // Arrange
+            process.env.WHOLE_NUMBER_VAR = value;
+            // Act
+            const result = env.resolveNumber("WHOLE_NUMBER_VAR");
+            // Assert
+            expect(result)
+                .toEqual(expected);
+        });
         it(`should say which variable has no value, when none is set and there is no default`, async () => {
             // Arrange
             delete process.env.BAZ_NOT_SET;
