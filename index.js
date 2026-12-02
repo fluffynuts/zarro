@@ -162,6 +162,8 @@ async function transpileTypeScriptFiles(
     }
   } catch (e) {
     log.error(`one or more typescript modules could not be transpiled:\n${e}`);
+    // carrying on would only show up later as a task which isn't there
+    process.exit(2);
   }
 }
 
@@ -178,12 +180,11 @@ async function transpileTasksUnder(folder) {
 // managers which keep a package's own dependencies apart from the project's still find it.
 function loadTypeScript(toTranspile) {
   const paths = [ process.cwd(), __dirname ];
+  let entry, folder;
+  // only not finding it means it isn't installed
   try {
-    const typescript = require(require.resolve("typescript", { paths }));
-    return {
-      typescript,
-      folder: path.dirname(require.resolve("typescript/package.json", { paths }))
-    };
+    entry = require.resolve("typescript", { paths });
+    folder = path.dirname(require.resolve("typescript/package.json", { paths }));
   } catch (e) {
     if (e.code !== "MODULE_NOT_FOUND") {
       throw e;
@@ -195,6 +196,12 @@ function loadTypeScript(toTranspile) {
       `Zarro doesn't bring its own, so that the TypeScript version of your project is never overridden: ` +
       `install one in your project (eg: npm install --save-dev typescript) and run zarro again.`
     );
+    process.exit(2);
+  }
+  try {
+    return { typescript: require(entry), folder };
+  } catch (e) {
+    console.error(`The typescript of this project (${folder}) can't be loaded: ${e.message}`);
     process.exit(2);
   }
 }

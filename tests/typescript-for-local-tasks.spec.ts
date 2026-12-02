@@ -78,6 +78,50 @@ describe(`transpiling TypeScript local tasks`, () => {
       .toContain("transpiled by the typescript of the project");
   });
 
+  it(`should stop, saying what failed, when a task can't be transpiled, rather than carry on without it`, async () => {
+    // Arrange
+    const sandbox = await Sandbox.create();
+    await sandbox.writeFile("local-tasks/hello.ts", "export const hello: string = 'hello';\n");
+    await sandbox.writeFile("node_modules/typescript/package.json", JSON.stringify({ name: "typescript", version: "6.0.0-stub", main: "index.js" }));
+    await sandbox.writeFile(
+      "node_modules/typescript/index.js",
+      `module.exports = {
+         version: "6.0.0-stub",
+         ModuleKind: { CommonJS: 1 },
+         transpileModule: () => { throw new Error("boom: this can't be transpiled"); }
+       };`
+    );
+    // Act
+    const result = runZarroIn(sandbox);
+    // Assert
+    expect(result.status)
+      .toEqual(2);
+    expect(`${ result.stdout }${ result.stderr }`)
+      .toContain("one or more typescript modules could not be transpiled:");
+    expect(`${ result.stdout }${ result.stderr }`)
+      .toContain("boom: this can't be transpiled");
+  });
+
+  it(`should say that a typescript which is there can't be loaded, rather than that it can't be found`, async () => {
+    // Arrange
+    const sandbox = await Sandbox.create();
+    await sandbox.writeFile("local-tasks/hello.ts", "export const hello: string = 'hello';\n");
+    await sandbox.writeFile("node_modules/typescript/package.json", JSON.stringify({ name: "typescript", version: "6.0.0-broken", main: "index.js" }));
+    // a package which is installed, but is missing a file of its own
+    await sandbox.writeFile("node_modules/typescript/index.js", `module.exports = require("./lib/not-there-at-all");`);
+    // Act
+    const result = runZarroIn(sandbox);
+    // Assert
+    expect(result.status)
+      .toEqual(2);
+    expect(result.stderr)
+      .toContain(`The typescript of this project (${ path.join(sandbox.path, "node_modules", "typescript") }) can't be loaded: `);
+    expect(result.stderr)
+      .toContain("not-there-at-all");
+    expect(result.stderr)
+      .not.toContain("can't be found");
+  });
+
   // TypeScript 7 is a native compiler: its package has no transpileModule (or anything else of the compiler api) to call
   // in-process, but its tsc is fast when it doesn't type-check
   describe(`when the typescript of the project has no api to transpile with (TypeScript 7 and later)`, () => {
@@ -149,6 +193,8 @@ describe(`transpiling TypeScript local tasks`, () => {
       // real projects have one, and tsc won't take files from the command line when it is there
       await sandbox.writeFile("tsconfig.json", JSON.stringify({ compilerOptions: { strict: true } }));
       await sandbox.writeFile("local-tasks/hello.ts", "export const hello = (name: string): string => `hello ${ name }`;\n");
+      // The newest 7.x on purpose, not a pinned one: if a TypeScript 7 release breaks the way zarro transpiles, this should
+      // go red here, before someone runs `npm install typescript` in their project and finds it for us.
       const install = spawnSync(
         process.platform === "win32" ? "npm.cmd" : "npm",
         [ "install", "--no-audit", "--no-fund", "--ignore-scripts", "typescript@7" ],
