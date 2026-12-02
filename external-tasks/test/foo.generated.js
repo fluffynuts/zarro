@@ -1,3 +1,4 @@
+"use strict";
 (function () {
     const gulp = requireModule("gulp");
     gulp.task("external", async () => {

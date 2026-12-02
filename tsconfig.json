@@ -19,6 +19,7 @@
     // "composite": true,                     /* Enable project compilation */
     // "tsBuildInfoFile": "./",               /* Specify file to store incremental compilation information */
     "skipLibCheck": true, /* @types/vinyl does not type-check under TS 6 */
+    "newLine": "lf", /* the compiled .js is tracked: one line ending, whatever machine compiled it */
     "removeComments": false,
     /* Emit comments to output: let's make the js as friendly to consume as possible */
     // "noEmit": true,                        /* Do not emit outputs. */
