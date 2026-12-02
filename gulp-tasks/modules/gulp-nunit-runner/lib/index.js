@@ -172,7 +172,14 @@ function run(stream, files, options) {
 	child.on('close', atNunitExit);
 	child.on('exit', atNunitExit);
 
+	// a child process emits both exit and close
+	let exited = false;
+
 	function atNunitExit(code) {
+		if (exited) {
+			return;
+		}
+		exited = true;
 		if (options.teamcity) {
 			if (fs.existsSync(options.options.result)) {
 				console.log.apply(null, teamcity(fs.readFileSync(options.options.result, 'utf8')));

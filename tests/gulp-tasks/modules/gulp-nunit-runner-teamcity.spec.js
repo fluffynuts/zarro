@@ -50,7 +50,11 @@ describe(`gulp-nunit-runner when reporting to teamcity`, () => {
                 spawn: (exe, args) => {
                     onSpawn(args);
                     const child = new events_1.EventEmitter();
-                    setImmediate(() => child.emit("exit", 0));
+                    // a real process emits both, in this order
+                    setImmediate(() => {
+                        child.emit("exit", 0);
+                        child.emit("close", 0);
+                    });
                     return child;
                 }
             }));
@@ -68,14 +72,16 @@ describe(`gulp-nunit-runner when reporting to teamcity`, () => {
             resultFile = (resultArg || "").substring("-result:".length);
             nodeFs.writeFileSync(resultFile, `<test-results><test-suite type="Assembly" name="some.dll"></test-suite></test-results>`);
         });
-        const stream = runner({ teamcity: true });
+        const stream = runner({ teamcity: true }), events = [];
         // Act
-        await new Promise((resolve, reject) => {
-            stream.on("error", reject);
-            stream.on("end", resolve);
+        await new Promise(resolve => {
+            stream.on("error", (e) => events.push(`error: ${e.message}`));
+            stream.on("end", () => events.push("end"));
             stream.resume();
             stream.write({ path: "some.dll" });
             stream.end();
+            // long enough for anything which is going to happen after the first end
+            setTimeout(resolve, 100);
         });
         // Assert
         expect(resultFile)
@@ -86,5 +92,25 @@ describe(`gulp-nunit-runner when reporting to teamcity`, () => {
             .toEqual(".xml");
         expect(nodeFs.existsSync(resultFile))
             .toBeFalse();
+    });
+    it(`should end once, without complaint, when the process goes through exit and then close`, async () => {
+        // Arrange
+        spyOn(console, "log");
+        const runner = runnerWithFakeNunit(args => {
+            const resultArg = args.find(a => a.startsWith("-result:") || a.startsWith("/result:"));
+            nodeFs.writeFileSync((resultArg || "").substring("-result:".length), `<test-results><test-suite type="Assembly" name="some.dll"></test-suite></test-results>`);
+        }), stream = runner({ teamcity: true }), events = [];
+        // Act
+        await new Promise(resolve => {
+            stream.on("error", (e) => events.push(`error: ${e.message}`));
+            stream.on("end", () => events.push("end"));
+            stream.resume();
+            stream.write({ path: "some.dll" });
+            stream.end();
+            setTimeout(resolve, 100);
+        });
+        // Assert
+        expect(events)
+            .toEqual(["end"]);
     });
 });
