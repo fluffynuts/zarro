@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 require("expect-even-more-jest");
+const ansi_colors_1 = require("ansi-colors");
 describe(`try-do`, () => {
     const sut = requireModule("try-do");
     const retriesVar = "BUILD_RETRIES";
@@ -20,8 +21,9 @@ describe(`try-do`, () => {
     });
     function captureOutput() {
         const output = [];
+        // try-do colours its messages when the terminal supports it (never in CI): what is said matters, not the colour
         const capture = (...args) => {
-            output.push(args.join(" "));
+            output.push((0, ansi_colors_1.unstyle)(args.join(" ")));
         };
         jest.spyOn(console, "log").mockImplementation(capture);
         jest.spyOn(console, "info").mockImplementation(capture);

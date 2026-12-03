@@ -378,21 +378,30 @@ describe(`nuget-client`, () => {
             expect(await sandbox.fileExists(`${folder}/stale.txt`))
                 .toBeFalse();
         });
-        // `dotnet package download` needs the .NET SDK 10 or later, so this only runs where there is one
+        // `dotnet package download` is not in every .NET SDK, not even every SDK 10 (10.0.115 lacks it, 10.0.404 has it),
+        // so this only runs where it exists. SDKs without it still have a `package` verb: they exit 0 and print the help
+        // for `package`, so the exit code can't tell the two apart; only the usage line for the download command can
         const haveDotnetDownload = (() => {
             try {
-                (0, child_process_1.execFileSync)("dotnet", ["package", "download", "--help"], { stdio: "ignore", timeout: 30000 });
-                return true;
+                const help = (0, child_process_1.execFileSync)("dotnet", ["package", "download", "--help"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 30000 });
+                return help.includes("dotnet package download");
             }
             catch (e) {
                 return false;
             }
         })();
-        (haveDotnetDownload ? it : it.skip)(`should download the same files as dotnet does (needs the .NET SDK 10 or later)`, async () => {
+        (haveDotnetDownload ? it : it.skip)(`should download the same files as dotnet does (needs an SDK which has "dotnet package download")`, async () => {
+            var _a, _b;
             // Arrange
             const sutSandbox = await filesystem_sandbox_1.Sandbox.create(), referenceSandbox = await filesystem_sandbox_1.Sandbox.create(), sut = new NugetClient();
             // Act
-            (0, child_process_1.execFileSync)("dotnet", ["package", "download", `${packageId}@${knownVersion}`, "--output", referenceSandbox.path], { cwd: referenceSandbox.path, stdio: "ignore", timeout: 120000 });
+            try {
+                (0, child_process_1.execFileSync)("dotnet", ["package", "download", `${packageId}@${knownVersion}`, "--output", referenceSandbox.path], { cwd: referenceSandbox.path, encoding: "utf8", stdio: "pipe", timeout: 120000 });
+            }
+            catch (e) {
+                const failure = e;
+                throw new Error(`${failure.message}\n${(_a = failure.stdout) !== null && _a !== void 0 ? _a : ""}\n${(_b = failure.stderr) !== null && _b !== void 0 ? _b : ""}`);
+            }
             await sut.downloadPackage({ packageId, version: knownVersion, output: sutSandbox.path });
             // Assert
             // dotnet writes <id>/<version>/ in lower case, and adds files describing its own packages folder; the client writes

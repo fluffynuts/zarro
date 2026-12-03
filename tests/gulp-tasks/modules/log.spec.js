@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 require("expect-even-more-jest");
 const faker_1 = require("@faker-js/faker");
+const ansi_colors_1 = require("ansi-colors");
 describe(`log`, () => {
     const log = requireModule("log");
     beforeAll(() => {
@@ -243,11 +244,12 @@ describe(`log`, () => {
         // timestamped output goes through gulp-util's log (timestamped-log), which writes the timestamp straight to stdout
         function captureOutput() {
             const output = [];
+            // log colours its output when the terminal supports it (never in CI): what is said matters, not the colour
             jest.spyOn(console, "log").mockImplementation((...args) => {
-                output.push(args.join(" "));
+                output.push((0, ansi_colors_1.unstyle)(args.join(" ")));
             });
             jest.spyOn(process.stdout, "write").mockImplementation((chunk) => {
-                output.push(`${chunk}`);
+                output.push((0, ansi_colors_1.unstyle)(`${chunk}`));
                 return true;
             });
             return output;

@@ -1,4 +1,5 @@
 import "expect-even-more-jest";
+import { unstyle } from "ansi-colors";
 
 describe(`try-do`, () => {
   const sut = requireModule<TryDo<any>>("try-do");
@@ -21,8 +22,9 @@ describe(`try-do`, () => {
 
   function captureOutput(): string[] {
     const output = [] as string[];
+    // try-do colours its messages when the terminal supports it (never in CI): what is said matters, not the colour
     const capture = (...args: any[]) => {
-      output.push(args.join(" "));
+      output.push(unstyle(args.join(" ")));
     };
     jest.spyOn(console, "log").mockImplementation(capture);
     jest.spyOn(console, "info").mockImplementation(capture);

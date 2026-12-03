@@ -50,8 +50,8 @@
     "@commitlint/cli": "^17.6.7",
     "@commitlint/config-conventional": "^17.6.7",
     "@types/download": "^8.0.0",
-    "@types/jest": "^26.0.0",
-    "@types/node": "^14.0.0",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.0.0",
     "@types/semver": "^7.0.0",
     "@typescript-eslint/eslint-plugin": "^4.27.0",
     "@typescript-eslint/parser": "^4.27.0",
@@ -62,18 +62,22 @@
     "expect-even-more-jest": "^1.18.0",
     "filesystem-sandbox": "^1.24.0",
     "husky": "^7.0.0",
-    "jest": "^27.0.0",
+    "jest": "^30.5.2",
     "npm-run-all": "^4.1.5",
     "prettier": "^2.3.2",
-    "ts-jest": "^27.0.0",
-    "typescript": "^4.0.0"
+    "ts-jest": "^29.4.15",
+    "typescript": "^6.0.3"
   },
   "dependencies": {
     "@octokit/rest": "^21.1.1",
     "adm-zip": "^0.6.1",
     "bent": "^7.3.12",
     "semver": "^7.5.4",
-    "tar": "^8.0.5",
+    "tar": "^8.1.0",
     "yafs": "^1.27.0"
+  },
+  "overrides": {
+    "glob": "^14.0.7",
+    "minimatch": "^11.0.8"
   }
 }
