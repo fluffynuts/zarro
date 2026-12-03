@@ -10,6 +10,6 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "zarro": "^1.220.0"
+    "zarro": "^2.3.16"
   }
 }
