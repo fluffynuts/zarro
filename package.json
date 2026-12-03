@@ -138,13 +138,17 @@
       "minimatch": "^11.0.8"
     },
     "test-exclude": {
-      "minimatch": "^11.0.8",
-      "glob": {
-        "minimatch": "^11.0.8"
-      }
-    },
-    "glob": {
+      "glob": "^14.0.7",
       "minimatch": "^11.0.8"
+    },
+    "@jest/reporters": {
+      "glob": "^14.0.7"
+    },
+    "jest-config": {
+      "glob": "^14.0.7"
+    },
+    "jest-runtime": {
+      "glob": "^14.0.7"
     }
   },
   "engines": {
