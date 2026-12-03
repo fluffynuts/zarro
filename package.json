@@ -133,6 +133,24 @@
     "typescript": "^6.0.3",
     "yargs": "^18.2.0"
   },
+  "overrides": {
+    "nodemon": {
+      "minimatch": "^11.0.8"
+    },
+    "test-exclude": {
+      "glob": "^14.0.7",
+      "minimatch": "^11.0.8"
+    },
+    "@jest/reporters": {
+      "glob": "^14.0.7"
+    },
+    "jest-config": {
+      "glob": "^14.0.7"
+    },
+    "jest-runtime": {
+      "glob": "^14.0.7"
+    }
+  },
   "engines": {
     "node": ">=22.12"
   },
