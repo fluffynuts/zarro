@@ -107,11 +107,11 @@ import { BufferFile } from "vinyl";
         what: string[]
     ): Optional<string> {
         if (!options) {
-            throw new Error(``);
+            throw new Error(`gulp-dotnetcover can't look for ${ what.join(" or ") } without options`);
         }
         const exec = options.exec;
         if (!exec) {
-            throw new Error(``);
+            throw new Error(`gulp-dotnetcover can't look for ${ what.join(" or ") }: options.exec is not set`);
         }
         const toolsFolder = path.join(process.cwd(), getToolsFolder()).toLowerCase();
         return what.reduce((acc: string, cur: string) => {

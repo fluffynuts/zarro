@@ -49,7 +49,6 @@
       toolSpec: string,
       outputDirectory: string
     ): string[] {
-      const quoteIfRequired = requireModule<QuoteIfRequired>("quote-if-required");
       // accept a tool package in the formats:
       // packagename (eg 'nunit')
       //  - retrieves the package according to the system config (original & default behavior)
@@ -60,7 +59,7 @@
       const parts = toolSpec.split("/");
       const toolPackage = parts.splice(parts.length - 1);
       return [
-        "install", toolPackage[0], "-OutputDirectory", quoteIfRequired(outputDirectory)
+        "install", toolPackage[0], "-OutputDirectory", outputDirectory
       ].concat(generateNugetSourcesOptions(parts[0]));
     }
 
@@ -133,19 +132,19 @@
         debug(`${ env.BUILD_TOOLS_INSTALL_FORCE_NUGET_EXE } is set truthy - forcing usage of nuget.exe for tool installation`);
         return doInstallViaNugetExe(toolsFolder, requiredTools)
       } else {
-        debug(`using node-nuget-client for tool installation`);
-        return doInstallViaNodeNugetClient(toolsFolder, requiredTools);
+        debug(`using zarro's own nuget client for tool installation`);
+        return doInstallViaNugetClient(toolsFolder, requiredTools);
       }
     }
 
-    async function doInstallViaNodeNugetClient(
+    async function doInstallViaNugetClient(
       toolsFolder: string,
       requiredTools: string[]
     ): Promise<void> {
       const
         { ExecStepContext } = require("exec-step"),
         ctx = new ExecStepContext(),
-        { NugetClient } = require("node-nuget-client");
+        { NugetClient } = requireModule<NugetClientModule>("nuget-client");
       for (const tool of requiredTools) {
         await ctx.exec(
           `Installing local tool: ${ tool }`,

@@ -5,7 +5,9 @@
         { system } = require("system-wrapper"),
         quoteIfRequired = requireModule<QuoteIfRequired>("quote-if-required"),
         { rm, mkdir, exists } = require("yafs"),
-        env = requireModule<Env>("env");
+        env = requireModule<Env>("env"),
+        getToolsFolder = requireModule<GetToolsFolder>("get-tools-folder"),
+        ZarroError = requireModule<ZarroError>("zarro-error");
 
     env.associate([ "COVERAGE_XML", "COVERAGE_REPORTING_EXCLUDE" ], "cover-dotnet");
 
@@ -15,11 +17,17 @@
         async () => {
             const reportGenerator = findTool("ReportGenerator.exe");
             if (!reportGenerator) {
-                return Promise.reject("No ReportGenerator.exe found in tools folder");
+                throw new ZarroError(
+                    `ReportGenerator.exe not found in the tools folder (${ path.resolve(getToolsFolder()) }). ` +
+                    `Run the install-tools task to install it.`
+                );
             }
             const coverageXml = env.resolve("COVERAGE_XML");
             if (!await exists(coverageXml)) {
-                return Promise.reject(`Can't find ${ coverageXml }`);
+                throw new ZarroError(
+                    `The coverage report to generate from (${ path.resolve(coverageXml) }, from COVERAGE_XML) does not exist. ` +
+                    `Run the cover-dotnet task first.`
+                );
             }
 
             const inclusions = env.resolveArray("COVERAGE_INCLUDE");

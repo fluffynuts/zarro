@@ -222,7 +222,73 @@ declare global {
     series(...tasks: string[]): (fn: Function) => void;
   }
 
+  interface NugetSourceResolveOptions {
+    startFolder?: string;
+    userConfigFolders?: string[];
+  }
+
+  interface NugetSourcesModule {
+    defaultNugetSourceUrl: string;
+    resolveNugetSourceUrl(nameOrUrl?: string, options?: NugetSourceResolveOptions): Promise<string>;
+  }
+
+  interface NugetPackageIdentifier {
+    packageId: string;
+    version?: string;
+  }
+
+  interface NugetPackageInfo {
+    id: string;
+    currentVersion: string;
+    version: string;
+    description?: string;
+    summary?: string;
+    title?: string;
+    iconUrl?: string;
+    licenseUrl?: string;
+    projectUrl?: string;
+    tags?: string[];
+    authors?: string[];
+    totalDownloads?: number;
+    downloads?: number;
+    verified?: boolean;
+    indexUrl: string;
+  }
+
+  interface NugetDownloadOptions extends NugetPackageIdentifier {
+    output?: string;
+  }
+
+  interface NugetDownloadResult extends NugetPackageInfo {
+    fullName: string;
+    fullPath: string;
+  }
+
+  interface NugetClientApi {
+    findPackage(identifier: NugetPackageIdentifier): Promise<NugetPackageInfo | undefined>;
+    downloadPackage(options: NugetDownloadOptions): Promise<NugetDownloadResult>;
+  }
+
+  interface NugetClientOptions extends NugetSourceResolveOptions {
+    // how long to wait for any one request, in milliseconds
+    timeoutMs?: number;
+  }
+
+  interface NugetClientModule {
+    NugetClient: new (source?: string, options?: NugetClientOptions) => NugetClientApi;
+    extractNupkg(nupkg: Buffer, targetFolder: string): Promise<void>;
+  }
+
+  interface CmdCommandLineModule {
+    commandLineFor(cmd: string, args: string[]): string;
+  }
+
   type RunSequence = (...args: (string | Function)[]) => void;
+  interface DebugFilesOptions {
+    title: string;
+    logger: (message: string) => void;
+  }
+  type DebugFiles = (options: DebugFilesOptions) => import("stream").Transform;
   type RunTaskFn = (task: string) => Promise<void>;
   type RunTasksFn = (...tasks: string[]) => Promise<void>;
 
@@ -296,7 +362,6 @@ declare global {
     ) => Promise<SystemResult | SystemError>;
   }
 
-  type VerifyExe = (path: string) => Promise<void>;
 
   interface VersionInfo {
     major: number;
@@ -339,12 +404,6 @@ declare global {
   }
 
   type GulpNunitRunner = (options: GulpNUnitRunnerOptions) => Transform;
-
-  interface GulpVersion {
-    major: number;
-    minor: number;
-    patch: number;
-  }
 
   type SetTaskName = (task: any, name: string) => any;
 

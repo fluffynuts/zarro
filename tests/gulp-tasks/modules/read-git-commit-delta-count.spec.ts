@@ -122,6 +122,36 @@ describe(`read-git-commit-delta-count`, () => {
     expectQuiet();
   });
 
+  // The characters git allows in a branch name (& | ; ( ) < > $ % and more) mean something to a shell, and git is a real
+  // executable, which never needs one: not on Linux, and not on Windows either (which exec used to give one to)
+  describe(`when exec thinks it is on Windows`, () => {
+    function sutWithShellByDefault(): ReadGitCommitDeltaCount {
+      let result: ReadGitCommitDeltaCount | undefined;
+      jest.isolateModules(() => {
+        jest.doMock(require("path").resolve("gulp-tasks/modules/is-windows"), () => () => true);
+        result = requireModule<ReadGitCommitDeltaCount>("read-git-commit-delta-count");
+      });
+      jest.dontMock(require("path").resolve("gulp-tasks/modules/is-windows"));
+      return result as ReadGitCommitDeltaCount;
+    }
+
+    it(`should not run what a branch name says after a ;`, async () => {
+      // Arrange
+      const
+        sandbox = await Sandbox.create(),
+        { commit, init } = makeCommandsFor(sandbox),
+        shellSut = sutWithShellByDefault();
+      await init();
+      await sandbox.writeFile("README.md", "test");
+      await commit(":tada: initial commit");
+      // Act
+      await sandbox.run(() => shellSut("master", "no-such-branch;touch injected")).then(() => undefined, () => undefined);
+      // Assert
+      expect(await sandbox.fileExists("injected"))
+        .toBeFalse();
+    });
+  });
+
   function makeCommandsFor(sandbox: Sandbox) {
     return {
       git: (...args: string[]) => sandbox.run(() => execGit(...args)),

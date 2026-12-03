@@ -29,7 +29,10 @@
       tag = `v${ version }`,
       gitInfo = await readGitInfo();
     if (version === undefined) {
-      throw new ZarroError(`unable to read version from package.json`);
+      throw new ZarroError(
+        `The package.json at ${ require("path").resolve("package.json") } has no version, ` +
+        `so there is nothing to release: add a "version" to it.`
+      );
     }
 
     try {

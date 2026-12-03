@@ -341,6 +341,52 @@ describe(`log`, () => {
                 expect(result)
                     .toEqual(expected);
             });
+            function startWithAndCaptureStderr(level) {
+                if (level === undefined) {
+                    delete process.env.LOG_LEVEL;
+                }
+                else {
+                    process.env.LOG_LEVEL = level;
+                }
+                const written = [], spy = jest.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+                    written.push(`${chunk}`);
+                    return true;
+                });
+                let threshold = -1;
+                try {
+                    jest.isolateModules(() => {
+                        threshold = requireModule("log").threshold;
+                    });
+                }
+                finally {
+                    spy.mockRestore();
+                }
+                return { threshold, stderr: written.join("") };
+            }
+            it.each(["WARN", "verbose", "3", "nonsense"])(`should fall back to INFO and say so when LOG_LEVEL is %p`, (value) => {
+                // Arrange
+                // Act
+                const { threshold, stderr } = startWithAndCaptureStderr(value);
+                // Assert
+                expect(threshold)
+                    .toEqual(2);
+                expect(stderr)
+                    .toContain(`LOG_LEVEL`);
+                expect(stderr)
+                    .toContain(`'${value}'`);
+                expect(stderr)
+                    .toContain(`DEBUG, INFO, NOTICE, WARNING, ERROR`);
+            });
+            it.each([undefined, ""])(`should be quietly INFO when LOG_LEVEL is %p`, (value) => {
+                // Arrange
+                // Act
+                const { threshold, stderr } = startWithAndCaptureStderr(value);
+                // Assert
+                expect(threshold)
+                    .toEqual(2);
+                expect(stderr)
+                    .toEqual("");
+            });
         });
         it.each([0, 6, "NOT-A-LEVEL", "nonsense"])(`should refuse %p, saying what to use instead`, (value) => {
             // Arrange

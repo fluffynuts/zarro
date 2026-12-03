@@ -1,11 +1,16 @@
 "use strict";
 (function () {
     // this is a convenient wrapper around system()
-    const { fileExists, folderExists } = require("yafs"), path = require("path"), quoteIfRequired = requireModule("quote-if-required"), failAfter = requireModule("fail-after"), isWindows = requireModule("is-windows"), system = require("system-wrapper"), debug = requireModule("debug")(__filename), which = requireModule("which"), ZarroError = requireModule("zarro-error");
+    const { fileExists, folderExists } = require("yafs"), path = require("path"), quoteIfRequired = requireModule("quote-if-required"), failAfter = requireModule("fail-after"), isWindows = requireModule("is-windows"), system = require("system-wrapper"), debug = requireModule("debug")(__filename), which = requireModule("which"), ZarroError = requireModule("zarro-error"), { commandLineFor } = requireModule("cmd-command-line");
     function makeDefaultOptions() {
         return {
             cwd: process.cwd(),
-            shell: true,
+            // No shell, on any platform: a shell concatenates the arguments into a command line without escaping them (node
+            // warns about it, DEP0190), which is how arguments get mis-parsed, and how a branch name or a path can be made to
+            // run something. Batch files (.cmd, npm is one) are the exception which can't be avoided on Windows: only cmd.exe
+            // runs them, and it parses the command line, so runBatchFile builds that line itself with every argument quoted
+            // (and refuses those which can't be quoted safely).
+            shell: false,
             suppressOutput: true
         };
     }
@@ -35,7 +40,9 @@
             : doSystem(cmd, args, systemOpts, handlers);
     }
     async function runBatchFile(cmd, args, opts, handlers) {
-        return doSystem("cmd", ["/c", cmd].concat(args), opts, handlers);
+        // `/d /s /c "<line>"` is how node itself runs a command line through cmd; the line is built (and its arguments
+        // quoted) by commandLineFor, so it has to reach cmd exactly as built
+        return doSystem("cmd", ["/d", "/s", "/c", `"${commandLineFor(cmd, args)}"`], { ...opts, windowsVerbatimArguments: true }, handlers);
     }
     async function isBatchFile(cmd) {
         const resolved = await fullPathTo(cmd), ext = path.extname(resolved).toLowerCase();
@@ -108,7 +115,9 @@
     async function exec(cmd, args, opts, handlers) {
         args = args || [];
         opts = Object.assign({}, makeDefaultOptions(), opts);
-        cmd = quoteIfRequired(cmd);
+        if (opts.shell) {
+            cmd = quoteIfRequired(cmd);
+        }
         if (exec.alwaysSuppressOutput) {
             opts.suppressOutput = true;
         }

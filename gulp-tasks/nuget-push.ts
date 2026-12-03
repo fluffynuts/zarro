@@ -1,7 +1,9 @@
 import { ExecStepOverrideMessage } from "exec-step";
 
 (function() {
-  const versionRe = /^(?<id>[A-Za-z0-9.]+?)\.(?<version>\d+\.\d+\.\d+(?:\.\d+)?)(-(?<tag>.*))?\.nupkg$/;
+  const
+    gulp = requireModule<Gulp>("gulp"),
+    versionRe = /^(?<id>[A-Za-z0-9.]+?)\.(?<version>\d+\.\d+\.\d+(?:\.\d+)?)(-(?<tag>.*))?\.nupkg$/;
 
   interface VersionInfo {
     id: string;

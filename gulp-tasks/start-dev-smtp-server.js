@@ -77,20 +77,21 @@
     }
     function pushSmtpBind(args, ip, port) {
         args.push("--smtp");
-        args.push(`${validateIp(ip)}:${port}`);
+        args.push(`${validateIp(ip, env.DEV_SMTP_BIND_IP)}:${port}`);
     }
     function pushSmtpInterfacePort(args, ip, port) {
         args.push("--listen");
-        args.push(`${validateIp(ip)}:${port}`);
+        args.push(`${validateIp(ip, env.DEV_SMTP_INTERFACE_BIND_IP)}:${port}`);
     }
-    function validateIp(ip) {
+    function validateIp(ip, variable) {
         if (ip === mailpitAllIps) {
             return ip;
         }
         if (ip.match(/^(\d{1,3}\.){3}\d{1,3}$/)) {
             return ip;
         }
-        throw new ZarroError(`provided value is not a valid IP: ${ip}`);
+        throw new ZarroError(`${variable} is '${ip}', which is not a valid IP address: ` +
+            `use an IPv4 address like 127.0.0.1, or ${mailpitAllIps} for all interfaces`);
     }
     async function tryFindMailpitUnder(folder) {
         const { ls } = require("yafs"), os = require("os"), path = require("path"), contents = await ls(folder, { fullPaths: true });

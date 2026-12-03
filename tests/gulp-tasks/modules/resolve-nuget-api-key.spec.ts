@@ -1,6 +1,5 @@
 import "expect-even-more-jest";
 import { faker } from "@faker-js/faker";
-import { PackageSource } from "node-nuget-client/dist/try-find-nuget-config";
 
 describe(`resolve-nuget-api-key`, () => {
   const

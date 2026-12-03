@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const exec_step_1 = require("exec-step");
 (function () {
-    const versionRe = /^(?<id>[A-Za-z0-9.]+?)\.(?<version>\d+\.\d+\.\d+(?:\.\d+)?)(-(?<tag>.*))?\.nupkg$/;
+    const gulp = requireModule("gulp"), versionRe = /^(?<id>[A-Za-z0-9.]+?)\.(?<version>\d+\.\d+\.\d+(?:\.\d+)?)(-(?<tag>.*))?\.nupkg$/;
     function parseFileVersionInfo(fileName) {
         var _a;
         const groups = (_a = fileName.match(versionRe)) === null || _a === void 0 ? void 0 : _a.groups;

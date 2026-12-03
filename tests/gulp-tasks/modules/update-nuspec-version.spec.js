@@ -12,6 +12,39 @@ describe(`update-nuspec-version`, () => {
             .toBeFunction();
         // Assert
     });
+    describe(`when the xml is not read as the structure a package.nuspec has`, () => {
+        function updaterWhichParsesAs(parsed) {
+            let result;
+            jest.isolateModules(() => {
+                jest.doMock(require("path").resolve("gulp-tasks/modules/parse-xml"), () => () => Promise.resolve(parsed));
+                result = requireModule("update-nuspec-version");
+            });
+            jest.dontMock(require("path").resolve("gulp-tasks/modules/parse-xml"));
+            return result;
+        }
+        it(`should say which file it could not update`, async () => {
+            // Arrange
+            const sandbox = await filesystem_sandbox_1.Sandbox.create(), file = await sandbox.writeFile("package.nuspec", packageNuspec), updater = updaterWhichParsesAs({ package: { metadata: "not a list" } });
+            // Act
+            const error = await updater(sandbox.fullPathFor("package.nuspec"), "1.2.3").then(() => undefined, (e) => e);
+            // Assert
+            expect(file)
+                .toBeDefined();
+            expect(error === null || error === void 0 ? void 0 : error.message)
+                .toEqual(`Unable to update the version in '${sandbox.fullPathFor("package.nuspec")}': its <metadata> element isn't in the form ` +
+                `a package.nuspec has (a single <metadata> holding <id>, <version> and so on)`);
+        });
+        it(`should say so when the xml was given as text`, async () => {
+            // Arrange
+            const updater = updaterWhichParsesAs({ package: { metadata: "not a list" } });
+            // Act
+            const error = await updater(packageNuspec, "1.2.3").then(() => undefined, (e) => e);
+            // Assert
+            expect(error === null || error === void 0 ? void 0 : error.message)
+                .toEqual(`Unable to update the version in the xml provided: its <metadata> element isn't in the form ` +
+                `a package.nuspec has (a single <metadata> holding <id>, <version> and so on)`);
+        });
+    });
     it(`should update the version in the text blob`, async () => {
         // Arrange
         const expected = "6.6.6";

@@ -156,7 +156,7 @@ describe(`env`, () => {
             cleanVars.splice(0, cleanVars.length);
         });
     });
-    describe.only(`resolveMap`, () => {
+    describe(`resolveMap`, () => {
         beforeEach(() => {
             process.env.ZARRO_ALLOW_FILE_RESOLUTIONS = undefined;
             delete process.env.ZARRO_ALLOW_FILE_RESOLUTIONS;
@@ -450,6 +450,15 @@ describe(`env`, () => {
                 .toEqual(expected);
         });
     });
+    function captureError(fn) {
+        try {
+            fn();
+        }
+        catch (e) {
+            return e;
+        }
+        throw new Error("expected an error to be thrown");
+    }
     describe(`resolveNumber`, () => {
         it(`should resolve single numeric env var`, async () => {
             // Arrange
@@ -468,6 +477,62 @@ describe(`env`, () => {
             expect(() => env.resolveNumber("BAZBUZZ"))
                 .toThrow();
             // Assert
+        });
+        it(`should say which variable is not numeric, and what it was set to`, async () => {
+            // Arrange
+            process.env.BAZBUZZ = "wibbly";
+            // Act
+            const error = captureError(() => env.resolveNumber("BAZBUZZ"));
+            // Assert
+            expect(error.constructor.name)
+                .toEqual("ZarroError");
+            expect(error.message)
+                .toEqual("BAZBUZZ should be a whole number, but is 'wibbly'");
+        });
+        it.each(["12abc", "3x", "1.5", "2,5", "0x10", "1e3", "--1", "+5", "12 34", "one"])(`should refuse %j: parseInt would have taken some of it, and the value is not what was written`, async (value) => {
+            // Arrange
+            process.env.WHOLE_NUMBER_VAR = value;
+            // Act
+            const error = captureError(() => env.resolveNumber("WHOLE_NUMBER_VAR"));
+            // Assert
+            expect(error.message)
+                .toEqual(`WHOLE_NUMBER_VAR should be a whole number, but is '${value}'`);
+        });
+        it.each([
+            ["7", 7],
+            ["-3", -3],
+            ["0", 0],
+            [" 4 ", 4],
+            ["007", 7]
+        ])(`should take %j as %p`, async (value, expected) => {
+            // Arrange
+            process.env.WHOLE_NUMBER_VAR = value;
+            // Act
+            const result = env.resolveNumber("WHOLE_NUMBER_VAR");
+            // Assert
+            expect(result)
+                .toEqual(expected);
+        });
+        it(`should say which variable has no value, when none is set and there is no default`, async () => {
+            // Arrange
+            delete process.env.BAZ_NOT_SET;
+            // Act
+            const error = captureError(() => env.resolveNumber("BAZ_NOT_SET"));
+            // Assert
+            expect(error.constructor.name)
+                .toEqual("ZarroError");
+            expect(error.message)
+                .toEqual("no value for BAZ_NOT_SET: it should be a whole number");
+        });
+        it(`should name all the variables it looked at, when it fell back across several`, async () => {
+            // Arrange
+            delete process.env.BAZ_NOT_SET_1;
+            delete process.env.BAZ_NOT_SET_2;
+            // Act
+            const error = captureError(() => env.resolveNumber("BAZ_NOT_SET_1", "BAZ_NOT_SET_2"));
+            // Assert
+            expect(error.message)
+                .toEqual("no value for BAZ_NOT_SET_1 or BAZ_NOT_SET_2: it should be a whole number");
         });
         it(`should be able to fall back on another value`, async () => {
             // Arrange

@@ -22,16 +22,16 @@ jobs:
     # recent runs: NExpect 2.5 minutes, quackers 1.7, PeanutButter 1.9 (one successful run each): twice the longest
     timeout-minutes: 5
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         submodules: 'recursive'
 
     - name: Setup .NET for integration testing
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 8.x
 
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: '22'
 

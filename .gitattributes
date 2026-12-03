@@ -1,0 +1,18 @@
+# One line ending in the repository, and in every working tree: LF, whatever the platform and whatever core.autocrlf says.
+# Zarro has been worked on from Windows and from Linux, and with this unsaid a mix of the two crept in (whole-file
+# rewrites in diffs, git blame no use). tests/line-endings.spec.ts fails if it comes back.
+* text=auto eol=lf
+
+# batch files only work with CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# never touched
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.zip binary
+*.nupkg binary
+*.dll binary
+*.exe binary

@@ -3,7 +3,8 @@ import { Stream } from "stream";
 
 (function() {
     const
-        temp = require("temp"),
+        os = require("os"),
+        nodeFs = require("fs"),
         { mkdir } = require("yafs"),
         Vinyl = require("vinyl"),
         fs = require("./fs"),
@@ -100,9 +101,7 @@ import { Stream } from "stream";
             options.legacySymbols = env.resolveFlag("PACK_LEGACY_SYMBOLS");
         }
 
-        const
-            tracked = temp.track(),
-            workDir = tracked.mkdirSync();
+        const workDir = nodeFs.mkdtempSync(path.join(os.tmpdir(), "zarro-nuget-pack-"));
         let
             promise = Promise.resolve();
         return es.through(
@@ -155,9 +154,8 @@ import { Stream } from "stream";
                     errored = true;
                     this.emit("error", err);
                 });
+                nodeFs.rmSync(workDir, { recursive: true, force: true });
                 if (!errored) {
-                    tracked.cleanup()
-                        .catch(() => {});
                     this.emit("end");
                 }
             }

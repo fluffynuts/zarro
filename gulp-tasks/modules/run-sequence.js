@@ -1,25 +1,19 @@
 "use strict";
 (function () {
-    const gulpVersion = requireModule("gulp-version");
-    if (gulpVersion.major === 3) {
-        module.exports = require("run-sequence");
-    }
-    else {
-        const setTaskName = requireModule("set-task-name");
-        // it's shim time, baby!
-        const gulp = requireModule("gulp");
-        module.exports = function () {
-            const args = Array.from(arguments), callback = args.pop(), composite = gulp.series.apply(gulp, args);
-            if (typeof callback !== "function") {
-                throw new Error(`runSequence should be called with any number of arguments, the last of which is a callback for when the sequence is completed`);
+    // The run-sequence package was for gulp 3, which zarro no longer supports: gulp 4+ has series
+    const setTaskName = requireModule("set-task-name"), gulp = requireModule("gulp");
+    module.exports = function () {
+        const args = Array.from(arguments), callback = args.pop();
+        if (typeof callback !== "function") {
+            throw new Error(`runSequence should be called with any number of arguments, the last of which is a callback for when the sequence is completed`);
+        }
+        const composite = gulp.series.apply(gulp, args);
+        setTaskName(composite, "(sequence)");
+        composite((err) => {
+            if (err) {
+                throw err;
             }
-            setTaskName(composite, "(sequence)");
-            composite((err) => {
-                if (err) {
-                    throw err;
-                }
-                callback();
-            });
-        };
-    }
+            callback();
+        });
+    };
 })();

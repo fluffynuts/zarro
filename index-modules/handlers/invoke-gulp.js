@@ -1,6 +1,6 @@
 "use strict";
 (function () {
-    const os = require("os"), { fileExistsSync, readTextFileSync } = require("yafs"), requireModule = require("../../gulp-tasks/modules/require-module"), chalk = requireModule("ansi-colors"), quoteIfRequired = requireModule("quote-if-required"), which = require("which"), { splitPath } = requireModule("path-utils"), path = require("path"), isFile = require("../is-file"), isDir = require("../is-dir"), debug = require("debug")("zarro::invoke-gulp"), projectDir = path.dirname(path.dirname(__dirname)), ZarroError = requireModule("zarro-error");
+    const os = require("os"), { fileExistsSync } = require("yafs"), requireModule = require("../../gulp-tasks/modules/require-module"), chalk = requireModule("ansi-colors"), quoteIfRequired = requireModule("quote-if-required"), which = require("which"), { splitPath } = requireModule("path-utils"), path = require("path"), findPackageRoot = require("../find-package-root"), isFile = require("../is-file"), isDir = require("../is-dir"), debug = require("debug")("zarro::invoke-gulp"), projectDir = path.dirname(path.dirname(__dirname)), ZarroError = requireModule("zarro-error");
     function alwaysAccept() {
         return true;
     }
@@ -9,13 +9,18 @@
         await validate(nodeModulesDir, binDir);
         return generateFullGulpCliPathFor(binDir);
     }
+    function unableToFindGulp(detail) {
+        return new ZarroError(`Unable to find gulp. It is a dependency of zarro, so it should have been installed with it, but it can't be ` +
+            `resolved from ${projectDir}, it isn't on your PATH, and ${detail}. ` +
+            `Try reinstalling your project's dependencies (npm install).`);
+    }
     async function validate(nodeModulesDir, nodeBinDir) {
         const nodeModulesDirName = path.basename(nodeModulesDir);
         if (nodeModulesDirName !== "node_modules") {
-            throw new ZarroError(`Expected ${nodeModulesDir} to be a node_modules folder`);
+            throw unableToFindGulp(`${nodeModulesDir}, where I would look for .bin, is not a node_modules folder`);
         }
         if (!(await isDir(nodeBinDir))) {
-            throw new ZarroError(`node_modules bin dir not found at ${nodeBinDir}`);
+            throw unableToFindGulp(`there is no ${nodeBinDir} folder to look in`);
         }
     }
     async function generateFullGulpCliPathFor(nodeModulesBinDir) {
@@ -37,34 +42,10 @@
         await validate(nodeModulesDir, binDir);
         return generateFullGulpCliPathFor(binDir);
     }
-    function findPkgRoot(startFile, pkgName) {
-        let dir = path.dirname(startFile);
-        while (true) {
-            const test = path.join(dir, "package.json");
-            if (fileExistsSync(test)) {
-                try {
-                    const pkg = JSON.parse(readTextFileSync(test));
-                    if (pkg.name === pkgName) {
-                        return {
-                            dir,
-                            pkg
-                        };
-                    }
-                }
-                catch (e) {
-                    // ignore
-                }
-                const parent = path.dirname(dir);
-                if (parent === dir) {
-                    throw new Error(`Could not find ${pkgName}'s package.json`);
-                }
-            }
-        }
-    }
     async function findGulp() {
         var _a;
         try {
-            const gulpEntry = require.resolve("gulp"), { dir: gulpDir, pkg } = findPkgRoot(gulpEntry, "gulp"), binRel = typeof pkg.bin === "string" ? pkg.bin : (_a = pkg.bin) === null || _a === void 0 ? void 0 : _a.gulp, gulpBin = path.resolve(gulpDir, binRel);
+            const gulpEntry = require.resolve("gulp"), { dir: gulpDir, pkg } = findPackageRoot(gulpEntry, "gulp"), binRel = typeof pkg.bin === "string" ? pkg.bin : (_a = pkg.bin) === null || _a === void 0 ? void 0 : _a.gulp, gulpBin = path.resolve(gulpDir, binRel);
             if (fileExistsSync(gulpBin)) {
                 return gulpBin;
             }

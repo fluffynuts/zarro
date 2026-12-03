@@ -28,7 +28,7 @@ describe('read-package-json', function () {
       fullDirPath = sandbox.fullPathFor(dir);
     await sandbox.mkdir(dir);
     copyFileSync(
-      path.resolve("gulp-tasks/start/_package.json"),
+      path.resolve("tests/resources/starter-package.json"),
       sandbox.fullPathFor(`${dir}/package.json`)
     );
     const expected = JSON.parse(await fs.readFile(path.join(fullDirPath, "package.json")));
@@ -47,7 +47,7 @@ describe('read-package-json', function () {
       fullDirPath = sandbox.fullPathFor(dir);
     await sandbox.mkdir(dir);
     copyFileSync(
-      path.resolve("gulp-tasks/start/_package.json"),
+      path.resolve("tests/resources/starter-package.json"),
       sandbox.fullPathFor(`${dir}/package.json`)
     );
     const expected = JSON.parse(await fs.readFile(path.join(fullDirPath, "package.json")));

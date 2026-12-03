@@ -61,6 +61,31 @@ describe(`package.json invariants`, () => {
         expect(typesMajor)
             .toEqual(floor);
     });
+    it(`should only depend on packages which run on the oldest node it supports`, () => {
+        // Arrange
+        const floor = semver.minVersion(pkg.engines.node).version, offending = Object.keys(pkg.dependencies || {})
+            .map(name => {
+            var _a;
+            const installed = JSON.parse(read(path.join("node_modules", name, "package.json"))), range = (_a = installed.engines) === null || _a === void 0 ? void 0 : _a.node;
+            return { name, version: installed.version, range };
+        })
+            .filter(d => d.range !== undefined && !semver.satisfies(floor, d.range))
+            .map(d => `${d.name}@${d.version} needs node ${d.range}`);
+        // Act
+        // Assert
+        expect(offending)
+            .toEqual([]);
+    });
+    it.each(["cross-env", "npm-run-all2"])(`should keep %p to its own scripts: a consumer never gets its binaries from zarro, so it should not be installed for them`, (name) => {
+        // Arrange
+        // Act
+        const asDependency = Object.keys(pkg.dependencies || {}).includes(name), asDevDependency = Object.keys(pkg.devDependencies || {}).includes(name);
+        // Assert
+        expect(asDependency)
+            .toBeFalse();
+        expect(asDevDependency)
+            .toBeTrue();
+    });
     it(`should declare the vinyl types it uses, rather than lean on @types/gulp (which describes gulp 4)`, () => {
         // Arrange
         // Act
@@ -79,6 +104,11 @@ describe(`package.json invariants`, () => {
             "uuid": "an optional peer, needed only because gulp-msbuild requires it without declaring it",
             "fancy-log": "zarro prints its own timestamps now (timestamped-log), which was all it was for",
             "@types/gulp": "describes gulp 4; zarro uses gulp 5 and declares the vinyl types it needs directly",
+            "run-sequence": "written for gulp 3; zarro's run-sequence module is a gulp.series shim",
+            "gulp-debug": "zarro logs the paths of files in a stream itself (debug-files)",
+            "npm-run-all": "unmaintained, and pulls an old cross-spawn with a critical advisory; npm-run-all2 is the maintained drop-in",
+            "temp": "unmaintained, and pulls rimraf 2 (deprecated); node's fs.mkdtempSync and fs.rmSync do what zarro needs",
+            "node-nuget-client": "it is archived; zarro has the part of it which it used (nuget-client), which also dropped its deprecated rimraf 3 / glob 7",
             "heredoc-ts": "zarro has its own heredoc module (gulp-tasks/modules/heredoc)"
         };
         Object.keys(dropped).forEach(name => {
