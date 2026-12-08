@@ -1,6 +1,6 @@
 "use strict";
 (function () {
-    const retry = requireModule("retry"), ZarroError = requireModule("zarro-error"), HttpClient = requireModule("http-client"), nugetUpdateSelf = requireModule("nuget-update-self"), log = requireModule("log"), path = require("path"), shimNuget = requireModule("shim-nuget"), url = "http://dist.nuget.org/win-x86-commandline/latest/nuget.exe";
+    const retry = requireModule("retry"), ZarroError = requireModule("zarro-error"), HttpClient = requireModule("http-client"), nugetUpdateSelf = requireModule("nuget-update-self"), log = requireModule("log"), path = require("path"), shimNuget = requireModule("shim-nuget"), url = "https://dist.nuget.org/win-x86-commandline/latest/nuget.exe";
     async function downloadNugetTo(targetFolder, quiet) {
         log.debug(`Attempting to download nuget.exe to ${targetFolder}`);
         const downloader = HttpClient.create();
