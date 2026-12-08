@@ -1,6 +1,6 @@
 {
   "name": "zarro",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "description": "Some glue to make gulp easier, perhaps even zero- or close-to-zero-conf",
   "bin": {
     "zarro": "index.js"
