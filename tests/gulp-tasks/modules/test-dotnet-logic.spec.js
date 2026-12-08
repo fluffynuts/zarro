@@ -355,3 +355,64 @@ else {
         });
     });
 }
+describe(`test-dotnet-logic: overallResultFor`, () => {
+    const { overallResultFor } = requireModule("test-dotnet-logic");
+    it(`should be Failed when a test run exited non-zero, even with no failed tests counted`, async () => {
+        // Arrange
+        // eg the test host was killed by the dotnet blame collector before quackers
+        //    could report any results for it
+        const testResults = createTestResults({ passed: 10 });
+        const testProcessResults = [
+            createProcessResult(0),
+            createProcessResult(1)
+        ];
+        // Act
+        const result = overallResultFor(testResults, testProcessResults);
+        // Assert
+        expect(result)
+            .toEqual("Failed");
+    });
+    it(`should be Failed when tests failed`, async () => {
+        // Arrange
+        const testResults = createTestResults({ passed: 10, failed: 1 });
+        // Act
+        const result = overallResultFor(testResults, [createProcessResult(1)]);
+        // Assert
+        expect(result)
+            .toEqual("Failed");
+    });
+    it(`should be Warning when tests were skipped and every test run exited zero`, async () => {
+        // Arrange
+        const testResults = createTestResults({ passed: 10, skipped: 1 });
+        // Act
+        const result = overallResultFor(testResults, [createProcessResult(0)]);
+        // Assert
+        expect(result)
+            .toEqual("Warning");
+    });
+    it(`should be Passed when tests passed and every test run exited zero`, async () => {
+        // Arrange
+        const testResults = createTestResults({ passed: 10 });
+        // Act
+        const result = overallResultFor(testResults, [createProcessResult(0), createProcessResult(0)]);
+        // Assert
+        expect(result)
+            .toEqual("Passed");
+    });
+    function createTestResults(counts) {
+        return {
+            quackersEnabled: true,
+            passed: 0,
+            failed: 0,
+            skipped: 0,
+            started: Date.now(),
+            failureSummary: [],
+            slowSummary: [],
+            fullLog: [],
+            ...counts
+        };
+    }
+    function createProcessResult(exitCode) {
+        return { exitCode };
+    }
+});

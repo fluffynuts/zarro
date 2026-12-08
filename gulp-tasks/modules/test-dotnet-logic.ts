@@ -410,7 +410,7 @@ import { StyleFunction } from "ansi-colors";
     logSlow(testResults, cyan);
     console.log(yellow(`
 Test Run Summary
-  Overall result: ${overallResultFor(testResults)}
+  Overall result: ${overallResultFor(testResults, testProcessResults)}
   Test Count: ${total}
     Passed: ${testResults.passed} 
     Failed: ${testResults.failed}
@@ -529,9 +529,13 @@ Test Run Summary
   }
 
   function overallResultFor(
-    testResults: TestResults
+    testResults: TestResults,
+    testProcessResults: ResultOrError[]
   ) {
-    if (testResults.failed) {
+    // the counts only include test hosts which lived long enough to report
+    //   them: one killed mid-run (eg by the dotnet blame collector's hang
+    //   timeout) reports nothing, so its non-zero exit is the only sign of it
+    if (testResults.failed || testProcessResults.some(r => !!r?.exitCode)) {
       return "Failed";
     }
     if (testResults.skipped) {
@@ -866,6 +870,7 @@ Test Run Summary
     testOneDotNetCoreProject,
     testAsDotNetCore,
     logTestSuiteTimes,
-    sortTestProjects
+    sortTestProjects,
+    overallResultFor
   };
 })();
