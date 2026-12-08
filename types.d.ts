@@ -351,6 +351,7 @@ declare global {
     shouldTestInParallel: (testProjectPaths: string[]) => Promise<boolean>;
     logTestSuiteTimes: (results: ResultOrError[], styleFn: StyleFunction) => void;
     sortTestProjects: (projects: string[]) => string;
+    overallResultFor: (testResults: TestResults, testProcessResults: ResultOrError[]) => string;
     testOneDotNetCoreProject: (
       target: string,
       configuration: string,

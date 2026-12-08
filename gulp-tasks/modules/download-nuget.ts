@@ -7,7 +7,7 @@
         log = requireModule<Log>("log"),
         path = require("path"),
         shimNuget = requireModule<ShimNuget>("shim-nuget"),
-        url = "http://dist.nuget.org/win-x86-commandline/latest/nuget.exe";
+        url = "https://dist.nuget.org/win-x86-commandline/latest/nuget.exe";
 
     async function downloadNugetTo(
         targetFolder: string,
